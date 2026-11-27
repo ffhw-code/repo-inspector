@@ -192,6 +192,7 @@ V1 整体验收以 `DESIGN.md` 2.6 节和 `REQUIREMENTS.md` 第 8 节为准。
 - 追加写，不改历史；每条带 Task ID / 日期 / 版本 / commit sha / 证据 / 状态。
 - **触发时机**：每个任务卡（一个任务卡 = 一次任务）完成、验收/QA 无误、任务 commit 之后，PM 立即更新记录；**工作记录单独 commit**，不与任务代码/文档改动混在一起。
 - 任务记录必须写实现 commit sha；工作记录 commit 自身不再自我引用（以 git log 为准）。
+- 每个任务至少更新 `PM-workOut.md`；`dev-workOut.md` / `qa-workOut.md` 只在对应角色实际参与时更新；**未参与角色不补写**"本次无参与"占位。
 - 不批量补记；任务未验证/未提交时不记录。
 - 工作记录 commit 只包含 `docs/*workOut.md`；如同时更新 `AI_USAGE.md`，按同样规则单独提交。
 - `PM-workOut.md`：任务卡、决策、用户指令、验收、过程纠错。
