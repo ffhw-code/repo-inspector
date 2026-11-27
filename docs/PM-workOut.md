@@ -73,6 +73,23 @@ commit：
 - 结果：更新 `CLAUDE.md`、`.claude/agents`、`app`、`tests`、`REQUIREMENTS.md`、`DESIGN.md`；`make test` → `2 passed`
 - 备注：本次只有 PM 参与，dev/qa 日志不补写
 
+## T-005 V1 Step 2 冻结契约
+
+- 日期：2026-11-27
+- 版本：V1 核心版
+- 目标：落地 `app/core/schemas.py`、`app/fixtures/demo_report.json`、`tests/unit/test_contracts.py`，demo 能通过 `Report.model_validate_json`
+- 允许文件：`app/core/__init__.py`、`app/core/schemas.py`、`app/fixtures/demo_report.json`、`tests/unit/test_contracts.py`
+- 验收命令：`.venv/bin/pytest tests/unit/test_contracts.py -q`；`make test`；demo `Report.model_validate_json`；`git diff --check`
+- 状态：已验收（用户 2026-11-27 确认；同日追加 T-006 微调 demo）
+- 结果与证据：
+  - `make test` → `13 passed, 1 warning`，退出码 0
+  - `pytest tests/unit/test_contracts.py -q` → `11 passed`，退出码 0
+  - demo 校验 → `9c4fb46386a18c91012c3c50a4a540854e25c542 49 Grade.D 6 7`，退出码 0；JSON 中 `grade` 为 `"D"`
+  - QA 独立复核 PASS：范围仅 4 个新增文件；契约逐项对照 DESIGN 1.3.1–1.3.8 一致；demo 自洽；无完整密钥；无 skip/xfail/改断言
+- commit：`9108019 feat(V1): 冻结 Report 契约与 demo 报告`
+- 决策 / 用户指令：契约冻结；用户要求 demo 成为脱敏与叙事都自洽的完美示范，追加 T-006
+- 关联 dev/qa 记录：`docs/dev-workOut.md` T-005、`docs/qa-workOut.md` T-005
+
 ## 过程纠错
 
 - 2026-11-27：PM 未授权启动 Step 2，创建 `app/core/schemas.py` / `app/core/__init__.py`；用户叫停；已删除并回到 `26ba5e6`。详见 `AI_USAGE.md` 记录 2。
