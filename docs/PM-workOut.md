@@ -90,6 +90,24 @@ commit：
 - 决策 / 用户指令：契约冻结；用户要求 demo 成为脱敏与叙事都自洽的完美示范，追加 T-006
 - 关联 dev/qa 记录：`docs/dev-workOut.md` T-005、`docs/qa-workOut.md` T-005
 
+## T-006 demo 报告脱敏与启动叙事修正
+
+- 日期：2026-11-27
+- 版本：V1 核心版（Step 2 微调）
+- 目标：demo 用户目录统一脱敏；startup 通过理由与 windows=fail 自洽；不改契约/评分/report_id
+- 允许文件：`app/fixtures/demo_report.json`、`tests/unit/test_contracts.py`
+- 验收命令：`pytest tests/unit/test_contracts.py -q`；`make test`；demo `Report.model_validate_json`；`grep '/home/|/Users/'`；`git diff --check`
+- 状态：已验收（用户 2026-11-27 确认）
+- 结果与证据：
+  - `pytest tests/unit/test_contracts.py -q` → `12 passed`，退出码 0
+  - `make test` → `14 passed, 1 warning`，退出码 0
+  - demo 校验 → `9c4fb46386a18c91012c3c50a4a540854e25c542 49 Grade.D 6 7`；`report_id`、总分、等级、check/finding 数未变
+  - `/home/demo/workspace/demo` → `/home/***/workspace/demo`；finding id `paths-70068d29` → `paths-b8bb8da3`，checks、顶层 findings、scores.deductions 三处同步
+  - QA 独立复核 PASS：范围仅 2 个文件；无 schemas/config 变更；新增脱敏回归测试；原有 11 个测试未改断言
+- commit：`f5940b0 fix(V1): 修正 demo 报告脱敏与启动叙事`
+- 决策 / 用户指令：用户要求立即修正 demo 脱敏，并明确后续所有真实检测器必须严格调用脱敏函数
+- 关联 dev/qa 记录：`docs/dev-workOut.md` T-006、`docs/qa-workOut.md` T-006
+
 ## 过程纠错
 
 - 2026-11-27：PM 未授权启动 Step 2，创建 `app/core/schemas.py` / `app/core/__init__.py`；用户叫停；已删除并回到 `26ba5e6`。详见 `AI_USAGE.md` 记录 2。

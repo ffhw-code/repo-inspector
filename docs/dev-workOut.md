@@ -49,3 +49,30 @@ dev commit：
 【未完成 / 未验证】无任务卡范围内未完成项；无 UI 改动，不涉及 `make dev`/浏览器。
 【风险 / 需要你决定】demo 中 `startup=pass` 与 `windows=fail` 叙事略紧；`Grade.D` 为 `str(Enum)` 打印形式，JSON 值为 `"D"`。
 【发现但未处理】开工初期 Bash 曾被权限模式拦截，由协调方修复后重跑；Starlette/httpx 弃用 warning 来自现有 venv。
+
+## T-006 demo 报告脱敏与启动叙事修正
+
+- 日期：2026-11-27
+- 版本：V1 核心版（Step 2 微调）
+- Baseline commit：`9108019`
+- dev commit：`f5940b0a33ee6c93f03253833adc9da82975c598`
+- 允许文件：`app/fixtures/demo_report.json`、`tests/unit/test_contracts.py`
+
+【结论】完成：两项 demo 修正落地，12 个契约测试与全量 14 个测试全绿，单个 commit，工作区干净。
+
+【证据】
+- `git log -1 --format=%H`（开工前）→ `910801954c5ae076a91bf9eb6a83a1cb3c08e82d`，退出码 0
+- `git status --short`（开工前）→ 无输出，退出码 0
+- `.venv/bin/pytest tests/unit/test_contracts.py -q` → `12 passed in 0.23s`，退出码 0
+- `make test` → `14 passed, 1 warning in 0.60s`，退出码 0
+- demo 校验 → `9c4fb46386a18c91012c3c50a4a540854e25c542 49 Grade.D 6 7`；paths ids `['paths-f5b34703', 'paths-b8bb8da3']`，退出码 0
+- `grep -nE '/home/|/Users/' app/fixtures/demo_report.json` → 两处均为 `/home/***/workspace/demo`
+- `git diff --check` → 无输出，退出码 0
+- `git diff --name-only HEAD`（提交前）→ 两个授权文件
+- `git status --short`（提交后）→ 无输出，退出码 0
+- `git log -1 --format=%H` → `f5940b0a33ee6c93f03253833adc9da82975c598`
+
+【改动】`app/fixtures/demo_report.json`（startup/windows 叙事、`/home/***/`、paths finding id 三处同步）；`tests/unit/test_contracts.py`（新增脱敏回归测试）；commit `f5940b0`。
+【未完成 / 未验证】无范围内未完成项；无 UI，不涉及浏览器。
+【风险 / 需要你决定】无；`paths-70068d29` → `paths-b8bb8da3` 为预期 id 变化。
+【发现但未处理】Starlette/httpx 弃用 warning 来自现有 venv。

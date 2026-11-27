@@ -43,3 +43,29 @@ dev commit：
 
 【未验证】未启动服务、未打开浏览器（本任务无 UI 改动）；真实分析流程尚未实现
 【风险 / 需要你决定】无阻塞项；`field_validator` 与 `ANALYZER_VERSION` 复用 `app/config.py` 为事实备注，不构成 FAIL
+
+## T-006 demo 报告脱敏与启动叙事修正
+
+- 日期：2026-11-27
+- 版本：V1 核心版（Step 2 微调）
+- Baseline commit：`9108019`
+- dev commit：`f5940b0a33ee6c93f03253833adc9da82975c598`
+- 范围核对：`9108019..f5940b0` 仅 `app/fixtures/demo_report.json`、`tests/unit/test_contracts.py` 两个 M；无 schemas/config/依赖/测试配置变更
+
+【结论】PASS
+
+【证据】
+- `git status --short` → 无输出，退出码 0（测试后复跑仍为空）
+- `git log -1 --format=%H` → `f5940b0a33ee6c93f03253833adc9da82975c598`，退出码 0
+- `git diff --name-status 9108019..HEAD` → 2 行，均为 `M`
+- `git show --stat --oneline HEAD` → `2 files changed, 17 insertions(+), 10 deletions(-)`，退出码 0
+- `.venv/bin/pytest tests/unit/test_contracts.py -q` → `12 passed in 0.22s`，退出码 0
+- `make test` → `14 passed, 1 warning in 0.65s`，退出码 0
+- demo 校验 → `9c4fb46386a18c91012c3c50a4a540854e25c542 49 Grade.D 6 7`；paths ids `['paths-f5b34703', 'paths-b8bb8da3']`，退出码 0
+- `grep -nE '/home/|/Users/' app/fixtures/demo_report.json` → 仅两处 `/home/***/workspace/demo`；未掩码模式无匹配
+- `git diff --check` → 无输出，退出码 0
+- 逐行核对：startup 去掉 Makefile；windows 说明与 startup 自洽；旧 id `paths-70068d29` 无残留，三处同步为 `paths-b8bb8da3`；report_id、四维分、总分 49、等级 D、封顶、policy_version 均未变；原有 11 个测试未改断言，新增测试正则有效
+- 密钥扫描：无完整假密钥/PEM 正文
+
+【未验证】未启动服务、未打开浏览器（本任务无 UI 改动）；demo 描述的外部仓库为虚构 fixture
+【风险 / 需要你决定】无阻塞项；`scores` 唯一差异为 `deductions[5].finding_id` 随 finding 改名同步
