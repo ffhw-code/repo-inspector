@@ -1,0 +1,57 @@
+# PM 工作记录
+
+> 维护人：PM（主对话）。追加写，不改历史；每次任务卡、验收、决策、纠错后记录。
+> 作用：任务卡、决策、证据、commit、未验证项全程可查；不替代代码/测试/README。
+> 关联：`AI_USAGE.md`、`docs/dev-workOut.md`、`docs/qa-workOut.md`。
+
+## 记录格式
+
+```text
+Task ID / 日期 / 版本
+目标：
+允许文件：
+验收命令：
+状态：待办 / 进行中 / 已验收 / 阻塞 / 回退
+结果与证据：
+commit：
+决策 / 用户指令：
+关联 dev/qa 记录：
+```
+
+## T-000 需求与施工手册
+
+- 日期：2026-11-27
+- 版本：需求 v1.2 / 设计 v1.0
+- 目标：产出纯需求文档 + 按版本组织的施工手册 + 规则
+- 状态：已验收（文档）
+- 关键决策：平台方案 B；P0 浅做（F4/F8/F13 拆分）；tarball 流式不 clone；V1 契约层 → 报告页 mock → tarball → 检测器；HTMX 失败兜底；tar/正则安全
+- 关键纠错：需求文档混入设计、未授权启动 Step 2、HTMX/ tarfile/正则隐患；详见 `AI_USAGE.md`
+- commit：文档随 `26ba5e6` 首次提交
+
+## T-001 V1 Step 1 脚手架
+
+- 日期：2026-11-27
+- 版本：V1 核心版
+- 目标：可启动空壳 + `/healthz`
+- 允许文件：`requirements.txt`、`Makefile`、`.env.example`、`app/__init__.py`、`app/main.py`、`app/config.py`、`pytest.ini`、`tests/test_health.py`
+- 验收命令：`make install`；`make test`；`make dev` + `curl /healthz`
+- 状态：已验收
+- 结果与证据：
+  - `make install` 成功，依赖已锁定
+  - `make test` → `2 passed`，退出码 0
+  - `make dev` 启动；`curl /healthz` → 200 `{"status":"ok","version":"1.0.0"}`
+- commit：`26ba5e6 chore: scaffold RepoReady V1 with health check`
+- 远程：`git@github.com:ffhw-code/repo-inspector.git`；用户自行 push，`origin/main` 与本地一致
+- 备注：规则建立前由 PM 执行，不计入 dev 轮次
+
+## T-002 AI Coding 规则与工作记录
+
+- 日期：2026-11-27
+- 版本：流程
+- 目标：`CLAUDE.md` + `.claude/agents/dev.md` + `.claude/agents/qa.md` + `AI_USAGE.md` + 三份 workOut
+- 状态：已完成（本次提交，sha 见 git log）
+- 备注：PM 执行；不涉及业务代码；任务卡不设时间项，时间约束见 `CLAUDE.md` 6.1
+
+## 过程纠错
+
+- 2026-11-27：PM 未授权启动 Step 2，创建 `app/core/schemas.py` / `app/core/__init__.py`；用户叫停；已删除并回到 `26ba5e6`。详见 `AI_USAGE.md` 记录 2。

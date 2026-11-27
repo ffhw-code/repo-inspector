@@ -139,7 +139,10 @@ repo-inspector/
 ├── docs/
 │   ├── REQUIREMENTS.md
 │   ├── DESIGN.md
-│   └── AI_USAGE.md                  # V1.2 新增
+│   ├── PM-workOut.md                # PM 工作记录（PM 维护）
+│   ├── dev-workOut.md               # dev 回报记录（PM 维护）
+│   └── qa-workOut.md                # qa 回报记录（PM 维护）
+├── AI_USAGE.md                      # 项目根，PM 维护
 ├── Makefile
 ├── requirements.txt
 ├── .env.example
@@ -1421,7 +1424,7 @@ CREATE TABLE IF NOT EXISTS ai_cache (         -- V1.2 使用；V1.1 可先建
 
 - `app/ai/advisor.py`、`prompts.py`、`input_builder.py`
 - `app/templates/partials/_ai_panel.html`
-- `docs/AI_USAGE.md`
+- `AI_USAGE.md`（项目根）
 - `Dockerfile`
 - `tests/unit/test_ai_advisor.py`
 
@@ -1555,7 +1558,7 @@ Rules:
 #### 4.5.7 Docker / 线上部署（可选）
 
 - `Dockerfile`：
-  - `python:3.13-slim`；非 root 用户；安装 `requirements.txt`；复制 `app/`/`docs/`；`EXPOSE 8000`；`HEALTHCHECK` `/healthz`。
+  - `python:3.13-slim`；非 root 用户；安装 `requirements.txt`；复制 `app/`、`docs/`、`AI_USAGE.md`；`EXPOSE 8000`；`HEALTHCHECK` `/healthz`。
   - 启动：`uvicorn app.main:app --host 0.0.0.0 --port 8000`。
 - 运行：
   ```bash
