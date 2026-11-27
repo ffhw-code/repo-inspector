@@ -63,6 +63,16 @@ commit：
 - 结果：`CLAUDE.md`、`.claude/agents/dev.md`、`.claude/agents/qa.md` 更新
 - 备注：本工作记录由单独日志 commit 提交；日志 commit 自身不再自我引用
 
+## T-004 项目名统一为 repo-inspector
+
+- 日期：2026-11-27
+- 版本：V1（命名）
+- 目标：统一项目名为 `repo-inspector`；历史 commit message 保留原文
+- 状态：已完成
+- commit：b754dff
+- 结果：更新 `CLAUDE.md`、`.claude/agents`、`app`、`tests`、`REQUIREMENTS.md`、`DESIGN.md`；`make test` → `2 passed`
+- 备注：本次只有 PM 参与，dev/qa 日志不补写
+
 ## 过程纠错
 
 - 2026-11-27：PM 未授权启动 Step 2，创建 `app/core/schemas.py` / `app/core/__init__.py`；用户叫停；已删除并回到 `26ba5e6`。详见 `AI_USAGE.md` 记录 2。
