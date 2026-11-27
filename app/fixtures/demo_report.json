@@ -149,17 +149,17 @@
     {
       "check_id": "startup",
       "status": "pass",
-      "summary": "检测到跨平台启动入口（Makefile 的 dev 目标运行 uvicorn）。",
+      "summary": "检测到 Python 包入口 demo_service/__main__.py，可在 Linux/CI 用 python -m demo_service 启动；README 未记录该入口。",
       "findings": [],
       "confidence": "high",
       "notes": [
-        "Makefile target: dev"
+        "entry point: demo_service/__main__.py (python -m demo_service)"
       ]
     },
     {
       "check_id": "windows",
       "status": "fail",
-      "summary": "README 的启动步骤仅提供 Windows PowerShell 脚本。",
+      "summary": "README 启动说明仅覆盖 Windows PowerShell，Linux/CI 用户按文档无法启动；实际 Python 入口未文档化。",
       "findings": [
         {
           "id": "windows-88909db6",
@@ -169,8 +169,8 @@
           "file": "scripts/start.ps1",
           "line": null,
           "evidence_masked": "README documents PowerShell startup only",
-          "rationale": "Linux CI 运行器无法按文档给出的启动方式运行服务。",
-          "recommendation": "提供并记录一个跨平台的启动命令。",
+          "rationale": "仓库实际存在 Python 包入口，但 README 只记录 PowerShell 启动方式，Linux/CI 使用者按文档无法接入。",
+          "recommendation": "在 README 中记录 python -m demo_service 的启动方式。",
           "confidence": "high",
           "context": "build",
           "tags": [
@@ -211,13 +211,13 @@
           "policy_dependent": false
         },
         {
-          "id": "paths-70068d29",
+          "id": "paths-b8bb8da3",
           "check_id": "paths",
           "rule_id": "paths.absolute",
           "title": "文档包含本机绝对路径",
           "file": "docs/USAGE.md",
           "line": 12,
-          "evidence_masked": "/home/demo/workspace/demo",
+          "evidence_masked": "/home/***/workspace/demo",
           "rationale": "示例中的本机路径泄露开发机布局且无法通用。",
           "recommendation": "文档中使用 <repo-root> 之类的占位符。",
           "confidence": "medium",
@@ -368,13 +368,13 @@
       "policy_dependent": false
     },
     {
-      "id": "paths-70068d29",
+      "id": "paths-b8bb8da3",
       "check_id": "paths",
       "rule_id": "paths.absolute",
       "title": "文档包含本机绝对路径",
       "file": "docs/USAGE.md",
       "line": 12,
-      "evidence_masked": "/home/demo/workspace/demo",
+      "evidence_masked": "/home/***/workspace/demo",
       "rationale": "示例中的本机路径泄露开发机布局且无法通用。",
       "recommendation": "文档中使用 <repo-root> 之类的占位符。",
       "confidence": "medium",
@@ -449,7 +449,7 @@
         "reason": "源码包含绝对路径"
       },
       {
-        "finding_id": "paths-70068d29",
+        "finding_id": "paths-b8bb8da3",
         "dimension": "portability",
         "points": 3,
         "reason": "文档包含本机绝对路径"

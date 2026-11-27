@@ -217,6 +217,13 @@ def test_demo_json_contains_only_masked_evidence() -> None:
     assert not re.search(r"[A-Za-z0-9+/=]{64,}", text)
 
 
+def test_demo_json_masks_home_directory_paths() -> None:
+    text = DEMO_REPORT_PATH.read_text(encoding="utf-8")
+
+    assert "/home/***/" in text
+    assert not re.search(r"/(?:home|Users)/(?!\*\*\*/)[^/\s\"]+/", text)
+
+
 def test_report_roundtrips_and_serializes_datetimes_as_json() -> None:
     report = load_demo_report()
 
