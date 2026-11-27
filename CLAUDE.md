@@ -1,4 +1,4 @@
-# RepoReady · AI Coding 规则
+# repo-inspector · AI Coding 规则
 
 > 适用范围：正式编码阶段。主对话（PM）、`dev`、`qa` 都必须遵守。
 > 规则来源：用户给出的五条红线 / 防作弊 / 证据模板，按本项目裁剪改写；不是通用模板的原样复制。
@@ -6,7 +6,7 @@
 
 ## 0. 项目上下文（所有 agent 必读）
 
-- 产品：**RepoReady**，Git 仓库接入体检工具；48 小时笔试，交付公开 GitHub 仓库。
+- 项目名：**repo-inspector**；Git 仓库接入体检工具；48 小时笔试，交付公开 GitHub 仓库。
 - 技术栈不限；本项目已选 Python 单体。鼓励 AI Coding，但 AI 输出必须验证。
 - 需求唯一来源：`docs/REQUIREMENTS.md`（v1.2）。
 - 施工唯一来源：`docs/DESIGN.md`（按 V1 / V1.1 / V1.2 组织）。

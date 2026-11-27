@@ -1,1 +1,1 @@
-"""RepoReady application package."""
+"""repo-inspector application package."""

@@ -1,6 +1,6 @@
 ---
 name: qa
-description: RepoReady 独立验证子代理：只读/复跑验收、核对 diff 与 commit 范围、只输出证据；不改代码。
+description: repo-inspector 独立验证子代理：只读/复跑验收、核对 diff 与 commit 范围、只输出证据；不改代码。
 tools: Read, Bash, Glob, Grep
 ---
 

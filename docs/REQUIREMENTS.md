@@ -282,11 +282,11 @@
 - 有可用 DeepSeek API Key。
 - 梯度交付：V1 → V1.1 → V1.2，每版独立可运行；技术栈见 `DESIGN.md`。
 - P0 浅做 + GitHub tarball 流式获取（不 clone、不落盘）；V1 先写契约层，再写检测器；UI 先用最终 `Report` schema 的 mock 数据跑通。
-- 最终文档只保留两份：本文件 + `DESIGN.md`。
+- 项目名统一为 `repo-inspector`。
+- 需求/设计仍只保留两份：本文件 + `DESIGN.md`；`AI_USAGE.md` 与 `docs/*workOut.md` 是流程/交付记录，不替代需求/设计。
 
 ### 待确认（非阻塞）
 
-- 工作名是否用 RepoReady（可改）。
 - 线上部署目标平台（Render/Railway/Fly/VPS）。
 - 最终演示仓库清单（建议 4–6 个，pin 到 commit）。
 

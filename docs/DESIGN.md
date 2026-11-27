@@ -1,4 +1,4 @@
-# RepoReady · 详细设计 / 施工手册
+# repo-inspector · 详细设计 / 施工手册
 
 | 项目 | 内容 |
 | --- | --- |
@@ -6,7 +6,7 @@
 | 日期 | 2026-11-27 |
 | 状态 | 可施工 |
 | 文档性质 | 详细设计 + 施工手册；需求以 `REQUIREMENTS.md` 为准 |
-| 工作名 | RepoReady |
+| 项目名 | repo-inspector |
 | 组织方式 | V1 → V1.1 → V1.2；后一版只写增量，不重复前一版 |
 
 ---
@@ -606,7 +606,7 @@ def make_report_id(owner: str, name: str, sha: str) -> str:
 
 ```text
 ┌──────────────────────────────────────────────────────┐
-│ RepoReady          owner/repo  commit abc1234  [新分析]│
+│ repo-inspector     owner/repo  commit abc1234  [新分析]│
 │ 分析于 ... · 覆盖率 94% · 目标平台 Linux/CI            │
 ├──────────────────────┬───────────────────────────────┤
 │  77  B               │ 文档 30   ██████░░░░░░          │
@@ -656,7 +656,7 @@ def make_report_id(owner: str, name: str, sha: str) -> str:
 
 2. **元数据 + HEAD**
    - `GET https://api.github.com/repos/{owner}/{repo}`，头：
-     - `User-Agent: RepoReady/1.0`
+     - `User-Agent: repo-inspector/1.0`
      - `Accept: application/vnd.github+json`
      - `Authorization: Bearer <GITHUB_TOKEN>`（可选）
    - 取 `default_branch`、`size`、`description`、`stargazers_count`、`language`、`license.spdx_id`、`archived`、`pushed_at`。
@@ -1562,14 +1562,14 @@ Rules:
   - 启动：`uvicorn app.main:app --host 0.0.0.0 --port 8000`。
 - 运行：
   ```bash
-  docker build -t repoready .
+  docker build -t repo-inspector .
   docker run -p 8000:8000 \
     -e GITHUB_TOKEN=... \
     -e DEEPSEEK_API_KEY=... \
     -e AI_ENABLED=true \
     -v $(pwd)/data:/data \
     -e DATABASE_PATH=/data/repo.db \
-    repoready
+    repo-inspector
   ```
 - 线上：
   - 容器平台（Render/Railway/Fly/VPS）；不要 serverless（下载/分析长任务）。
@@ -1661,14 +1661,14 @@ Rules:
 
 ### D. 演示仓库与录屏脚本
 
-工作名：RepoReady。
+项目名：repo-inspector。
 
 演示仓库（5 个，pin commit）：
 
 1. `tiangolo/fastapi`：Python，README/依赖规范。
 2. `vuejs/core`（或 `vuejs/vue`）：Node，monorepo（V1.1 演示）。
 3. 一个带 `.bat`/`.ps1` 的 Windows 项目（选小仓库，如 `coreybutler/nvm-windows`，以实际内容为准）。
-4. 自建 `repoready-demo-secrets`：故意放假 `sk-`、AKID、`.env`，用于安全演示（绝不使用真实泄露密钥）。
+4. 自建 `repo-inspector-demo-secrets`：故意放假 `sk-`、AKID、`.env`，用于安全演示（绝不使用真实泄露密钥）。
 5. 一个无 README 或文档很弱的小仓库（现场选，pin commit）。
 
 录屏 2–3 分钟：

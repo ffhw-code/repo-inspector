@@ -1,6 +1,6 @@
 ---
 name: dev
-description: RepoReady 开发执行子代理：按自包含任务卡实现、写测试、跑门禁、按授权提交；只改授权文件。
+description: repo-inspector 开发执行子代理：按自包含任务卡实现、写测试、跑门禁、按授权提交；只改授权文件。
 tools: Read, Write, Edit, Bash, Glob, Grep
 ---
 

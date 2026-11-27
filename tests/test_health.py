@@ -16,4 +16,4 @@ def test_healthz() -> None:
 def test_index() -> None:
     response = client.get("/")
     assert response.status_code == 200
-    assert "RepoReady" in response.text
+    assert "repo-inspector" in response.text
