@@ -1,0 +1,33 @@
+{% macro risk_list(findings) %}
+{% set severity_meta = {
+  "critical": {"label": "严重", "symbol": "⛔"},
+  "high": {"label": "高风险", "symbol": "▲"},
+  "medium": {"label": "中风险", "symbol": "●"},
+  "low": {"label": "低风险", "symbol": "▽"},
+  "info": {"label": "提示", "symbol": "ℹ"}
+} %}
+{% set confidence_labels = {"high": "高", "medium": "中", "low": "低"} %}
+{% if findings %}
+<ul class="risk-list">
+  {% for finding in findings %}
+  {% set severity_key = finding.severity.value if finding.severity else "info" %}
+  {% set severity = severity_meta[severity_key] %}
+  <li class="risk-item">
+    <div class="risk-head">
+      <span class="badge badge-{{ severity_key }}">{{ severity.symbol }} {{ severity.label }}</span>
+      <h3 class="risk-title">{{ finding.title }}</h3>
+      <span class="risk-location">{{ finding.file if finding.file else "仓库级" }}{% if finding.line %}:{{ finding.line }}{% endif %}</span>
+    </div>
+    {% if finding.evidence_masked %}
+    <p class="risk-evidence"><code>{{ finding.evidence_masked }}</code></p>
+    {% endif %}
+    <p class="risk-rationale">{{ finding.rationale }}</p>
+    <p class="risk-recommendation">建议：{{ finding.recommendation }}</p>
+    <p class="muted">置信度：{{ confidence_labels[finding.confidence.value] }}</p>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<p class="muted">暂无发现。</p>
+{% endif %}
+{% endmacro %}

@@ -1,0 +1,56 @@
+{% set grade_labels = {
+  "A": "优秀",
+  "B": "良好",
+  "C": "需改进",
+  "D": "风险较高"
+} %}
+{% set dimension_labels = {
+  "docs": "文档",
+  "build": "构建",
+  "portability": "可移植性",
+  "security": "安全"
+} %}
+{% set dimension_scores = {
+  "docs": report.scores.dimensions.docs,
+  "build": report.scores.dimensions.build,
+  "portability": report.scores.dimensions.portability,
+  "security": report.scores.dimensions.security
+} %}
+<div class="score-card">
+  <div class="score-total">
+    <span class="score-number">{{ report.scores.total }}</span>
+    <span class="score-grade">{{ report.scores.grade.value }}</span>
+  </div>
+  <p class="score-grade-label">{{ grade_labels[report.scores.grade.value] }}</p>
+
+  {% if report.scores.capped %}
+  <p class="capped-note">存在严重（critical）安全问题，总分封顶 49。</p>
+  {% endif %}
+
+  <div class="bars">
+    {% for key, label in dimension_labels.items() %}
+    <div class="bar-row">
+      <span class="bar-label">{{ label }}</span>
+      <span class="bar-value">{{ dimension_scores[key] }}</span>
+      <div class="bar" role="progressbar" aria-label="{{ label }}" aria-valuenow="{{ dimension_scores[key] }}" aria-valuemin="0" aria-valuemax="100">
+        <div class="bar-fill" style="width: {{ dimension_scores[key] }}%"></div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  {% if report.scores.deductions %}
+  <details class="deductions">
+    <summary>扣分明细（{{ report.scores.deductions | length }}）</summary>
+    <ul>
+      {% for deduction in report.scores.deductions %}
+      <li>
+        <span class="badge badge-dim">{{ dimension_labels[deduction.dimension.value] }}</span>
+        <strong>-{{ deduction.points }}</strong>
+        <span>{{ deduction.reason }}</span>
+      </li>
+      {% endfor %}
+    </ul>
+  </details>
+  {% endif %}
+</div>

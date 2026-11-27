@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+{% from "partials/_risk_list.html" import risk_list %}
+
+{% block title %}{{ report.repo.owner }}/{{ report.repo.name }} · 报告 · repo-inspector{% endblock %}
+
+{% block content %}
+{% set check_labels = {
+  "readme": "README 完整度",
+  "deps": "依赖清单",
+  "startup": "启动脚本",
+  "windows": "Windows 脚本",
+  "paths": "硬编码路径",
+  "secrets": "密钥与敏感信息"
+} %}
+{% set status_meta = {
+  "pass": {"label": "通过", "symbol": "✓"},
+  "warn": {"label": "警告", "symbol": "!"},
+  "fail": {"label": "失败", "symbol": "✕"},
+  "not_applicable": {"label": "不适用", "symbol": "–"}
+} %}
+{% set platform_labels = {
+  "linux_ci": "Linux/CI",
+  "windows": "Windows",
+  "cross_platform": "跨平台"
+} %}
+{% set skipped_labels = {
+  "binary": "二进制",
+  "too_large": "超过大小",
+  "vendor": "第三方文件",
+  "encoding": "编码问题",
+  "limit": "超出限额",
+  "lfs_pointer": "LFS 指针",
+  "submodule": "子模块",
+  "other": "其他"
+} %}
+{% set confidence_labels = {"high": "高", "medium": "中", "low": "低"} %}
+
+<section class="card report-header">
+  <div class="report-title">
+    <h1>{{ report.repo.owner }}/{{ report.repo.name }}</h1>
+    <p class="muted">
+      分支 {{ report.repo.default_branch }} ·
+      commit <a href="{{ report.base_commit.url }}">{{ report.base_commit.short_sha }}</a> ·
+      分析于 {{ report.analyzed_at.strftime("%Y-%m-%d %H:%M UTC") }} ·
+      目标平台 {{ platform_labels[report.target_platform.value] }}
+    </p>
+    <p class="muted">
+      覆盖率 {{ (report.coverage.ratio * 100) | round(0) | int }}%
+      （{{ report.coverage.scanned_files }}/{{ report.coverage.eligible_files }} 个文件）
+    </p>
+  </div>
+  <a class="button" href="{{ report.repo.url }}">仓库主页</a>
+</section>
+
+{% if report.coverage.ratio < 0.8 %}
+<div class="alert alert-warn">覆盖率偏低，分数不完整；请结合检测结果与跳过文件阅读。</div>
+{% endif %}
+
+<section class="score-grid">
+  <div class="card">
+    {% include "partials/_score_card.html" %}
+  </div>
+  <div class="card">
+    <h2>主要风险（{{ top_findings | length }}）</h2>
+    {{ risk_list(top_findings) }}
+    {% if other_findings %}
+    <details class="other-findings">
+      <summary>其余发现（{{ other_findings | length }}）</summary>
+      {{ risk_list(other_findings) }}
+    </details>
+    {% endif %}
+  </div>
+</section>
+
+<section class="card">
+  <h2>检测结果</h2>
+  <div class="checks">
+    {% for check in report.checks %}
+    {% set status = status_meta[check.status.value] %}
+    <article class="check">
+      <div class="check-head">
+        <h3>{{ check_labels[check.check_id.value] }}</h3>
+        <span class="badge badge-{{ check.status.value }}">{{ status.symbol }} {{ status.label }}</span>
+      </div>
+      <p>{{ check.summary }}</p>
+      <p class="muted">置信度：{{ confidence_labels[check.confidence.value] }}</p>
+      {% if check.notes %}
+      <ul class="notes">
+        {% for note in check.notes %}
+        <li>{{ note }}</li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+      {% if check.findings %}
+      <ul class="raw-findings">
+        {% for finding in check.findings %}
+        <li>
+          {{ finding.title }}
+          <span class="muted">— {{ finding.file if finding.file else "仓库级" }}{% if finding.line %}:{{ finding.line }}{% endif %}</span>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="muted">未发现问题。</p>
+      {% endif %}
+    </article>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="card">
+  <h2>覆盖率</h2>
+  <p>
+    {{ (report.coverage.ratio * 100) | round(0) | int }}%
+    （已扫描 {{ report.coverage.scanned_files }} / 可扫描 {{ report.coverage.eligible_files }} 个文件）
+  </p>
+  {% if report.coverage.skipped %}
+  <table class="coverage-table">
+    <thead>
+      <tr>
+        <th>文件</th>
+        <th>原因</th>
+        <th>说明</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for skipped in report.coverage.skipped %}
+      <tr>
+        <td><code>{{ skipped.path }}</code></td>
+        <td>{{ skipped_labels[skipped.reason] }}</td>
+        <td>{{ skipped.detail if skipped.detail else "—" }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+  {% if report.coverage.notes %}
+  <ul class="notes">
+    {% for note in report.coverage.notes %}
+    <li>{{ note }}</li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+</section>
+{% endblock %}
+
+{% block footer_meta %}
+<p class="muted">
+  Analyzer v{{ report.analyzer_version }} · Policy {{ report.policy_version }} ·
+  报告 ID <code>{{ report.report_id }}</code>
+</p>
+{% endblock %}

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}repo-inspector{% endblock %}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="/static/app.css">
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="container header-inner">
+        <a class="brand" href="/">repo-inspector</a>
+        <span class="tagline">GitHub 仓库接入体检</span>
+      </div>
+    </header>
+    <main class="container main-content">
+      {% block content %}{% endblock %}
+    </main>
+    <footer class="site-footer">
+      <div class="container">
+        <p>静态扫描，不构成安全审计</p>
+        {% block footer_meta %}{% endblock %}
+      </div>
+    </footer>
+  </body>
+</html>
