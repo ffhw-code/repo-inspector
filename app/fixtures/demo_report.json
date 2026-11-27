@@ -1,0 +1,474 @@
+{
+  "schema_version": "1.0",
+  "report_id": "9c4fb46386a18c91012c3c50a4a540854e25c542",
+  "analyzer_version": "1.0.0",
+  "policy_version": "1.0-linux-simple",
+  "repo": {
+    "provider": "github",
+    "owner": "demo-org",
+    "name": "demo-service",
+    "url": "https://github.com/demo-org/demo-service",
+    "default_branch": "main",
+    "description": "Demo FastAPI service used as the repo-inspector report fixture.",
+    "stars": 128,
+    "language": "Python",
+    "license": "MIT",
+    "size_kb": 1536,
+    "archived": false,
+    "pushed_at": "2026-11-20T09:30:00Z"
+  },
+  "base_commit": {
+    "sha": "3f9c2a1b7d4e5f60718293a4b5c6d7e8f9012345",
+    "short_sha": "3f9c2a1",
+    "committed_at": "2026-11-20T09:30:00Z",
+    "url": "https://github.com/demo-org/demo-service/commit/3f9c2a1b7d4e5f60718293a4b5c6d7e8f9012345"
+  },
+  "analyzed_at": "2026-11-27T12:00:00Z",
+  "target_platform": "linux_ci",
+  "coverage": {
+    "eligible_files": 500,
+    "scanned_files": 470,
+    "ratio": 0.94,
+    "skipped": [
+      {
+        "path": "assets/logo.png",
+        "reason": "binary",
+        "detail": null
+      },
+      {
+        "path": "data/sample.bin",
+        "reason": "too_large",
+        "detail": "1048576 bytes exceeds the 1000000 byte limit"
+      },
+      {
+        "path": "vendor/jquery.min.js",
+        "reason": "vendor",
+        "detail": null
+      }
+    ],
+    "notes": [
+      "ratio = scanned_files / eligible_files = 470 / 500"
+    ]
+  },
+  "repo_context": {
+    "readme_path": "README.md",
+    "readme_headings": [
+      "demo-service",
+      "License"
+    ],
+    "readme_excerpt": "demo-service is a small FastAPI service.\n\n## License\n\nMIT",
+    "manifests_summary": [
+      {
+        "path": "requirements.txt",
+        "kind": "pip",
+        "dependency_count": 12
+      }
+    ]
+  },
+  "checks": [
+    {
+      "check_id": "readme",
+      "status": "warn",
+      "summary": "README 存在，但缺少安装与使用说明。",
+      "findings": [
+        {
+          "id": "readme-3cf75012",
+          "check_id": "readme",
+          "rule_id": "readme.missing_section",
+          "title": "README 缺少安装说明",
+          "file": "README.md",
+          "line": null,
+          "evidence_masked": "README.md does not contain an install section",
+          "rationale": "新贡献者无法从 README 找到环境准备与安装步骤。",
+          "recommendation": "在 README 中增加 Installation 章节，说明依赖安装与初始化步骤。",
+          "confidence": "high",
+          "context": "docs",
+          "tags": [
+            "readme",
+            "install"
+          ],
+          "severity": null,
+          "deduction": 0,
+          "policy_dependent": false
+        },
+        {
+          "id": "readme-826e3278",
+          "check_id": "readme",
+          "rule_id": "readme.missing_section",
+          "title": "README 缺少使用说明",
+          "file": "README.md",
+          "line": null,
+          "evidence_masked": "README.md does not contain a usage section",
+          "rationale": "使用者无法了解服务的主要入口和最小运行示例。",
+          "recommendation": "在 README 中增加 Usage 章节，给出一个可运行的最小示例。",
+          "confidence": "high",
+          "context": "docs",
+          "tags": [
+            "readme",
+            "usage"
+          ],
+          "severity": null,
+          "deduction": 0,
+          "policy_dependent": false
+        }
+      ],
+      "confidence": "high",
+      "notes": [
+        "README headings: demo-service, License"
+      ]
+    },
+    {
+      "check_id": "deps",
+      "status": "warn",
+      "summary": "发现 requirements.txt，但缺少依赖锁定文件。",
+      "findings": [
+        {
+          "id": "deps-22750d7c",
+          "check_id": "deps",
+          "rule_id": "deps.no_lockfile",
+          "title": "缺少依赖锁定文件",
+          "file": "requirements.txt",
+          "line": null,
+          "evidence_masked": "requirements.txt found; no requirements*.lock, poetry.lock or pdm.lock present",
+          "rationale": "未锁定传递依赖会使不同时间的安装结果不一致。",
+          "recommendation": "提交由 requirements.txt 生成的锁定文件。",
+          "confidence": "high",
+          "context": "build",
+          "tags": [
+            "deps",
+            "lockfile"
+          ],
+          "severity": null,
+          "deduction": 0,
+          "policy_dependent": false
+        }
+      ],
+      "confidence": "high",
+      "notes": []
+    },
+    {
+      "check_id": "startup",
+      "status": "pass",
+      "summary": "检测到跨平台启动入口（Makefile 的 dev 目标运行 uvicorn）。",
+      "findings": [],
+      "confidence": "high",
+      "notes": [
+        "Makefile target: dev"
+      ]
+    },
+    {
+      "check_id": "windows",
+      "status": "fail",
+      "summary": "README 的启动步骤仅提供 Windows PowerShell 脚本。",
+      "findings": [
+        {
+          "id": "windows-88909db6",
+          "check_id": "windows",
+          "rule_id": "windows.only_start",
+          "title": "启动方式仅覆盖 Windows",
+          "file": "scripts/start.ps1",
+          "line": null,
+          "evidence_masked": "README documents PowerShell startup only",
+          "rationale": "Linux CI 运行器无法按文档给出的启动方式运行服务。",
+          "recommendation": "提供并记录一个跨平台的启动命令。",
+          "confidence": "high",
+          "context": "build",
+          "tags": [
+            "windows",
+            "portability"
+          ],
+          "severity": null,
+          "deduction": 0,
+          "policy_dependent": true
+        }
+      ],
+      "confidence": "high",
+      "notes": []
+    },
+    {
+      "check_id": "paths",
+      "status": "fail",
+      "summary": "源码与文档中存在本机绝对路径。",
+      "findings": [
+        {
+          "id": "paths-f5b34703",
+          "check_id": "paths",
+          "rule_id": "paths.absolute",
+          "title": "源码包含绝对路径",
+          "file": "src/demo_service/loader.py",
+          "line": 42,
+          "evidence_masked": "/opt/demo-app/data",
+          "rationale": "硬编码的绝对路径在其他机器上无法解析。",
+          "recommendation": "从包根目录或环境变量解析数据路径。",
+          "confidence": "high",
+          "context": "source",
+          "tags": [
+            "paths",
+            "absolute"
+          ],
+          "severity": null,
+          "deduction": 0,
+          "policy_dependent": false
+        },
+        {
+          "id": "paths-70068d29",
+          "check_id": "paths",
+          "rule_id": "paths.absolute",
+          "title": "文档包含本机绝对路径",
+          "file": "docs/USAGE.md",
+          "line": 12,
+          "evidence_masked": "/home/demo/workspace/demo",
+          "rationale": "示例中的本机路径泄露开发机布局且无法通用。",
+          "recommendation": "文档中使用 <repo-root> 之类的占位符。",
+          "confidence": "medium",
+          "context": "docs",
+          "tags": [
+            "paths",
+            "absolute"
+          ],
+          "severity": null,
+          "deduction": 0,
+          "policy_dependent": false
+        }
+      ],
+      "confidence": "high",
+      "notes": []
+    },
+    {
+      "check_id": "secrets",
+      "status": "fail",
+      "summary": "仓库提交了 .env 文件，存在凭据泄露风险。",
+      "findings": [
+        {
+          "id": "secrets-d0ddd6c8",
+          "check_id": "secrets",
+          "rule_id": "secrets.env_committed",
+          "title": ".env 文件被提交到仓库",
+          "file": ".env",
+          "line": null,
+          "evidence_masked": ".env file committed to repository (content not read)",
+          "rationale": "提交到版本库的环境文件通常含有真实凭据。",
+          "recommendation": "从版本控制中移除 .env，并轮换已经暴露的值。",
+          "confidence": "high",
+          "context": "config",
+          "tags": [
+            "secrets",
+            "env"
+          ],
+          "severity": null,
+          "deduction": 0,
+          "policy_dependent": false
+        }
+      ],
+      "confidence": "high",
+      "notes": [
+        "文件内容未读取，证据仅记录文件名"
+      ]
+    }
+  ],
+  "findings": [
+    {
+      "id": "readme-3cf75012",
+      "check_id": "readme",
+      "rule_id": "readme.missing_section",
+      "title": "README 缺少安装说明",
+      "file": "README.md",
+      "line": null,
+      "evidence_masked": "README.md does not contain an install section",
+      "rationale": "新贡献者无法从 README 找到环境准备与安装步骤。",
+      "recommendation": "在 README 中增加 Installation 章节，说明依赖安装与初始化步骤。",
+      "confidence": "high",
+      "context": "docs",
+      "tags": [
+        "readme",
+        "install"
+      ],
+      "severity": "medium",
+      "deduction": 25,
+      "policy_dependent": false
+    },
+    {
+      "id": "readme-826e3278",
+      "check_id": "readme",
+      "rule_id": "readme.missing_section",
+      "title": "README 缺少使用说明",
+      "file": "README.md",
+      "line": null,
+      "evidence_masked": "README.md does not contain a usage section",
+      "rationale": "使用者无法了解服务的主要入口和最小运行示例。",
+      "recommendation": "在 README 中增加 Usage 章节，给出一个可运行的最小示例。",
+      "confidence": "high",
+      "context": "docs",
+      "tags": [
+        "readme",
+        "usage"
+      ],
+      "severity": "medium",
+      "deduction": 25,
+      "policy_dependent": false
+    },
+    {
+      "id": "deps-22750d7c",
+      "check_id": "deps",
+      "rule_id": "deps.no_lockfile",
+      "title": "缺少依赖锁定文件",
+      "file": "requirements.txt",
+      "line": null,
+      "evidence_masked": "requirements.txt found; no requirements*.lock, poetry.lock or pdm.lock present",
+      "rationale": "未锁定传递依赖会使不同时间的安装结果不一致。",
+      "recommendation": "提交由 requirements.txt 生成的锁定文件。",
+      "confidence": "high",
+      "context": "build",
+      "tags": [
+        "deps",
+        "lockfile"
+      ],
+      "severity": "medium",
+      "deduction": 15,
+      "policy_dependent": false
+    },
+    {
+      "id": "windows-88909db6",
+      "check_id": "windows",
+      "rule_id": "windows.only_start",
+      "title": "启动方式仅覆盖 Windows",
+      "file": "scripts/start.ps1",
+      "line": null,
+      "evidence_masked": "README documents PowerShell startup only",
+      "rationale": "Linux CI 运行器无法按文档给出的启动方式运行服务。",
+      "recommendation": "提供并记录一个跨平台的启动命令。",
+      "confidence": "high",
+      "context": "build",
+      "tags": [
+        "windows",
+        "portability"
+      ],
+      "severity": "high",
+      "deduction": 30,
+      "policy_dependent": true
+    },
+    {
+      "id": "paths-f5b34703",
+      "check_id": "paths",
+      "rule_id": "paths.absolute",
+      "title": "源码包含绝对路径",
+      "file": "src/demo_service/loader.py",
+      "line": 42,
+      "evidence_masked": "/opt/demo-app/data",
+      "rationale": "硬编码的绝对路径在其他机器上无法解析。",
+      "recommendation": "从包根目录或环境变量解析数据路径。",
+      "confidence": "high",
+      "context": "source",
+      "tags": [
+        "paths",
+        "absolute"
+      ],
+      "severity": "high",
+      "deduction": 15,
+      "policy_dependent": false
+    },
+    {
+      "id": "paths-70068d29",
+      "check_id": "paths",
+      "rule_id": "paths.absolute",
+      "title": "文档包含本机绝对路径",
+      "file": "docs/USAGE.md",
+      "line": 12,
+      "evidence_masked": "/home/demo/workspace/demo",
+      "rationale": "示例中的本机路径泄露开发机布局且无法通用。",
+      "recommendation": "文档中使用 <repo-root> 之类的占位符。",
+      "confidence": "medium",
+      "context": "docs",
+      "tags": [
+        "paths",
+        "absolute"
+      ],
+      "severity": "low",
+      "deduction": 3,
+      "policy_dependent": false
+    },
+    {
+      "id": "secrets-d0ddd6c8",
+      "check_id": "secrets",
+      "rule_id": "secrets.env_committed",
+      "title": ".env 文件被提交到仓库",
+      "file": ".env",
+      "line": null,
+      "evidence_masked": ".env file committed to repository (content not read)",
+      "rationale": "提交到版本库的环境文件通常含有真实凭据。",
+      "recommendation": "从版本控制中移除 .env，并轮换已经暴露的值。",
+      "confidence": "high",
+      "context": "config",
+      "tags": [
+        "secrets",
+        "env"
+      ],
+      "severity": "critical",
+      "deduction": 80,
+      "policy_dependent": false
+    }
+  ],
+  "scores": {
+    "total": 49,
+    "grade": "D",
+    "dimensions": {
+      "docs": 50,
+      "build": 85,
+      "portability": 52,
+      "security": 20
+    },
+    "deductions": [
+      {
+        "finding_id": "readme-3cf75012",
+        "dimension": "docs",
+        "points": 25,
+        "reason": "README 缺少安装说明"
+      },
+      {
+        "finding_id": "readme-826e3278",
+        "dimension": "docs",
+        "points": 25,
+        "reason": "README 缺少使用说明"
+      },
+      {
+        "finding_id": "deps-22750d7c",
+        "dimension": "build",
+        "points": 15,
+        "reason": "缺少依赖锁定文件"
+      },
+      {
+        "finding_id": "windows-88909db6",
+        "dimension": "portability",
+        "points": 30,
+        "reason": "启动方式仅覆盖 Windows"
+      },
+      {
+        "finding_id": "paths-f5b34703",
+        "dimension": "portability",
+        "points": 15,
+        "reason": "源码包含绝对路径"
+      },
+      {
+        "finding_id": "paths-70068d29",
+        "dimension": "portability",
+        "points": 3,
+        "reason": "文档包含本机绝对路径"
+      },
+      {
+        "finding_id": "secrets-d0ddd6c8",
+        "dimension": "security",
+        "points": 80,
+        "reason": ".env 文件被提交，安全分封顶"
+      }
+    ],
+    "capped": true,
+    "policy_version": "1.0-linux-simple"
+  },
+  "ai": null,
+  "timing": {
+    "fetch_ms": 1830,
+    "scan_ms": 2450,
+    "score_ms": 4,
+    "total_ms": 4284
+  }
+}
