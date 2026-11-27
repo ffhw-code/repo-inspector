@@ -49,8 +49,19 @@ commit：
 - 日期：2026-11-27
 - 版本：流程
 - 目标：`CLAUDE.md` + `.claude/agents/dev.md` + `.claude/agents/qa.md` + `AI_USAGE.md` + 三份 workOut
-- 状态：已完成（本次提交，sha 见 git log）
+- 状态：已完成
+- commit：c3bb99b
 - 备注：PM 执行；不涉及业务代码；任务卡不设时间项，时间约束见 `CLAUDE.md` 6.1
+
+## T-003 工作记录与中文提交规则
+
+- 日期：2026-11-27
+- 版本：流程
+- 目标：补充"任务完成后单独提交工作记录"和"提交说明中文"规则
+- 状态：已完成
+- commit：53dc2ae
+- 结果：`CLAUDE.md`、`.claude/agents/dev.md`、`.claude/agents/qa.md` 更新
+- 备注：本工作记录由单独日志 commit 提交；日志 commit 自身不再自我引用
 
 ## 过程纠错
 
