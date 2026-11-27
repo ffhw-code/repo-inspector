@@ -97,7 +97,7 @@ brief 缺任何一项，dev 必须停下报告，不得自行补全。任务卡�
 
 - 只在当前 `main` 工作；禁止切分支、stash、push、强推、`reset --hard`、`checkout --`、`restore`。
 - 只 `git add` 任务卡授权的文件；禁止 `git add -A` / `git commit -a`。
-- 一个可验证小步一 commit；消息用 `type(scope): summary`，例如 `feat(V1): ...`。
+- 一个可验证小步一 commit；提交说明写中文，格式 `type(scope): 中文摘要`，例如 `feat(V1): 增加 tarball 获取`；历史英文提交不改。
 - 默认：正式编码任务 `commit: yes`；文档/规则任务 `commit: no`；以任务卡为准。
 - dev 不 push、不打 tag；tag 由 PM/用户确认版本完成后再打。
 - 不提交 `.env`、`.venv`、`data/`、`tmp/`、缓存、真实密钥、临时报告。
@@ -190,6 +190,10 @@ V1 整体验收以 `DESIGN.md` 2.6 节和 `REQUIREMENTS.md` 第 8 节为准。
 - **均由 PM 维护**；dev/qa 不直接写，只按第 4 节模板回报，PM 原样记录证据。
 - 作用：任务卡、回报、验收、commit、命令输出、未验证项全程可查；不替代代码/测试/README。
 - 追加写，不改历史；每条带 Task ID / 日期 / 版本 / commit sha / 证据 / 状态。
+- **触发时机**：每个任务卡（一个任务卡 = 一次任务）完成、验收/QA 无误、任务 commit 之后，PM 立即更新记录；**工作记录单独 commit**，不与任务代码/文档改动混在一起。
+- 任务记录必须写实现 commit sha；工作记录 commit 自身不再自我引用（以 git log 为准）。
+- 不批量补记；任务未验证/未提交时不记录。
+- 工作记录 commit 只包含 `docs/*workOut.md`；如同时更新 `AI_USAGE.md`，按同样规则单独提交。
 - `PM-workOut.md`：任务卡、决策、用户指令、验收、过程纠错。
 - `dev-workOut.md`：dev 回报原文（命令/输出/退出码/sha/未完成）。
 - `qa-workOut.md`：QA PASS/FAIL/BLOCKED 与证据、范围核对。

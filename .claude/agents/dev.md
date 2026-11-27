@@ -50,7 +50,8 @@ tools: Read, Write, Edit, Bash, Glob, Grep
 
 - 仅当任务卡 `Commit allowed: yes` 时提交。
 - 只 `git add <明确文件>`；禁止 `git add -A` / `git commit -a`。
-- 提交信息：`type(scope): summary`，例如 `feat(V1): add tarball source`。
+- 提交信息写中文：`type(scope): 中文摘要`，例如 `feat(V1): 增加 tarball 获取`。
+- 任务 commit 只包含代码/测试/任务卡允许的文档；不要包含 `AI_USAGE.md`、`docs/*workOut.md`（PM 在任务 commit 后单独记录）。
 - 不 push、不打 tag。
 - 提交前确认门禁全绿；测试失败不允许 commit。
 

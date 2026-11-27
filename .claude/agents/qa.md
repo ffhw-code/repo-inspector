@@ -24,6 +24,7 @@ tools: Read, Bash, Glob, Grep
 2. **diff**
    - `git show --stat <sha>` + 读实际 diff。
    - 检查：测试是否被删/跳过/弱化/改断言；是否有样例硬编码；是否有真实密钥；是否有 debug 输出/死代码；是否越界。
+   - commit message 是否为中文摘要（允许 `type(scope):` 前缀）；历史英文提交不在本次检查范围。
 3. **测试**
    - 原样执行任务卡 Acceptance commands；不替换命令、不缩小范围。
    - 记录完整命令、关键原始输出、退出码；测试必须出现 `N passed`。
