@@ -94,3 +94,44 @@ dev commit：
 
 【未验证】未在浏览器打开，视觉布局/CDN/移动端未验证（用户后续已确认）
 【风险 / 需要你决定】无阻塞项；首次 `pkill -f` 宽泛匹配误伤 QA 包装 shell（退出码 144），改用 PID 精确停止后重跑通过；Tailwind CDN 为外部依赖
+
+## T-008 V1 Step 4 tarball 获取
+
+- 日期：2026-11-28
+- 版本：V1 核心版
+- Baseline commit：`f31f0ee`
+- dev commit：`4358e95`（实现）+ `8e243b2`（修复）
+- 范围核对：`f31f0ee..4358e95` 恰 8 个 A；`4358e95..8e243b2` 仅 2 个 M（`github_tarball.py`、`test_tarball.py`）；均在允许清单，无多出
+
+【结论】首轮 FAIL → 修复后 PASS
+
+【证据】
+- 首轮：`130 passed`、`148 passed`；安全解压/URL/token/bomb/真实冒烟均通过
+- 首轮 FAIL：`max_files` 触发的 `limit` 未计入 `eligible`，实测 2/2/1.0，按任务卡应为 3/2/0.667；代码位置 `github_tarball.py` 的 max_files 分支；测试 `test_max_files_limit_stops_extraction` 固化了错误值
+- 修复 `8e243b2`：diff 仅两处 `eligible += 1`（max_files、total_raw）+ 测试断言 3/2/0.667；`130/148 passed`；运行时 plausible
+- 重验：`git status` 空、`git log -1` 8e243b2、diff 仅 2 文件、`git diff --check` 0；运行时 `eligible 3 / scanned 2 / ratio 0.667`，`c.txt` 仍为 `limit`
+- 安全：`r:` + `LimitedReader`，无危险模式；bomb/URL/token 检查通过；真实冒烟 sha `7fd1a60b...`
+- 备注：total_raw 分支没有单独测试（修复提交只加 eligible；后由 T-009 补）
+
+【未验证】大仓库压力测试；真实冒烟仅 1 文件；无 UI
+【风险 / 需要你决定】无阻塞；total_raw 分支防御性
+
+## T-009 total_raw 防御分支回归测试
+
+- 日期：2026-11-28
+- 版本：V1
+- Baseline commit：`011d94b`
+- dev commit：`242033bdea7056f03a8842dea2f5f47b421e5917`
+- 范围核对：`011d94b..242033b` 仅 `tests/unit/test_tarball.py`（M）；无生产代码/配置/契约/其它测试改动
+
+【结论】PASS
+
+【证据】
+- `git status` 空；`git log -1` 242033b；`git show --stat` 1 file/58 insertions/1 deletion
+- `pytest tests/unit/test_tarball.py -q` → `29 passed`；单测节点 → `1 passed`
+- `make test` → `149 passed, 1 warning`，退出码 0
+- 新测试 docstring 明确 defensive branch；fake member `root-abc/one.txt` size=1，fake extractor 返回 1MB+1；断言 eligible=1/scanned=0/ratio=0.0/skipped=[one.txt:limit]
+- 无 skip/xfail；已有测试未改断言；`git diff --check` 0
+
+【未验证】未在 pre-fix 代码上跑该测试（不能改生产代码/切 commit）；真实 tarfile 不产生该防御场景
+【风险 / 需要你决定】新测试依赖 monkeypatch `tarfile.open` 与私有 `_extract_tarball`；无阻塞

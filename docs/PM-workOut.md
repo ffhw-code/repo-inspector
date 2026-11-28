@@ -126,6 +126,39 @@ commit：
 - 决策 / 用户指令：报告页先行；用户已做浏览器视觉验收；Step 4 前停止并等验收
 - 关联 dev/qa 记录：`docs/dev-workOut.md` T-007、`docs/qa-workOut.md` T-007
 
+## T-008 V1 Step 4 tarball 获取
+
+- 日期：2026-11-28
+- 版本：V1 核心版
+- 目标：`GitHubTarballSource.fetch`：URL 校验、API/HEAD、codeload 流式下载、`LimitedReader` 受限解压、覆盖率、错误映射
+- 允许文件：`app/core/errors.py`、`app/core/security.py`、`app/sources/__init__.py`、`app/sources/base.py`、`app/sources/github_tarball.py`、`tests/unit/test_security.py`、`tests/unit/test_tarball.py`、`tests/unit/test_tarball_bomb.py`
+- 验收命令：三组单测；`make test`；真实小仓库冒烟；`git diff --check`
+- 状态：已验收（用户 2026-11-28 确认）
+- 结果与证据：
+  - 初始 `4358e95`：8 文件、1724 insertions；目标测试 `130 passed`，全量 `148 passed`
+  - 真实冒烟：`octocat/Hello-World` → sha `7fd1a60b01f91b314f59955a4e4d4e80d8edf11d`、1 文本文件、coverage `1/1/1.0`
+  - QA 首轮 FAIL：`max_files` 的 `limit` 未计入 `eligible`（实测 2/2/1.0，应为 3/2/0.667）
+  - 修复 `8e243b2`：仅 2 文件、4 insertions/1 deletion；QA 重验 PASS；运行时 `eligible 3 / scanned 2 / ratio 0.667`
+  - 安全：`gzip.GzipFile` + `LimitedReader` + `tarfile.open(mode="r:")`；无 `r:gz`/无参 `.read()`/`read(member.size)`/`extractall`；GNU longname/PAX/gzip bomb 测试；仅 github.com；token 只发 API
+- commit：`4358e95`（实现）+ `8e243b2`（覆盖率修复）
+- 决策 / 用户指令：用户要求开始 Step 4；QA FAIL 后同一 dev 修复；用户随后要求 T-009 与 AI_USAGE 记录
+- 关联 dev/qa 记录：`docs/dev-workOut.md` T-008、`docs/qa-workOut.md` T-008
+
+## T-009 total_raw 防御分支回归测试
+
+- 日期：2026-11-28
+- 版本：V1
+- 目标：为 `total_raw` limit 防御分支补独立回归测试；不改生产代码
+- 允许文件：`tests/unit/test_tarball.py`
+- 验收命令：`pytest tests/unit/test_tarball.py -q`；`make test`；`git diff --check`
+- 状态：已验收（用户 2026-11-28 确认）
+- 结果与证据：
+  - `242033b`：1 文件、58 insertions/1 deletion；`29 passed`，全量 `149 passed`
+  - QA 独立复核 PASS：仅测试文件，新测试用 fake tar 明确标注防御分支，断言 `eligible=1 / scanned=0 / ratio=0.0 / skipped=[one.txt:limit]`
+- commit：`242033b`
+- 决策 / 用户指令：用户要求补 `total_raw` 限流回归测试，并把 spool.seek 错误补入 `AI_USAGE.md`
+- 关联记录：`AI_USAGE.md` 记录 6（单独提交 `011d94b`、`cd00464`）；`docs/dev-workOut.md`/`docs/qa-workOut.md` T-009
+
 ## 过程纠错
 
 - 2026-11-27：PM 未授权启动 Step 2，创建 `app/core/schemas.py` / `app/core/__init__.py`；用户叫停；已删除并回到 `26ba5e6`。详见 `AI_USAGE.md` 记录 2。

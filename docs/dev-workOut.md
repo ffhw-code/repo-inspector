@@ -101,3 +101,47 @@ dev commit：
 【未完成 / 未验证】未在真实浏览器打开；视觉效果、Tailwind CDN、移动端断点未验证（用户后续已确认）。
 【风险 / 需要你决定】Tailwind CDN 离线时依赖本地 CSS 回退；后续新增 `/reports/{report_id}` 需保持 demo 路由先注册。
 【发现但未处理】Starlette/httpx 弃用 warning 来自现有 venv；停止服务时 `pkill` 首次导致短暂残留，复查后端口释放。
+
+## T-008 V1 Step 4 tarball 获取
+
+- 日期：2026-11-28
+- 版本：V1 核心版
+- Baseline commit：`f31f0ee`；修复基线 `4358e95`
+- dev commit：`4358e95`（实现）+ `8e243b2`（覆盖率修复）
+- 允许文件：`app/core/errors.py`、`app/core/security.py`、`app/sources/__init__.py`、`app/sources/base.py`、`app/sources/github_tarball.py`、`tests/unit/test_security.py`、`tests/unit/test_tarball.py`、`tests/unit/test_tarball_bomb.py`
+
+【结论】完成：GitHub tarball 流式获取与受限解压落地；目标测试 `130 passed`、全量 `148 passed`；真实小仓库冒烟通过；QA 首轮发现覆盖率分母缺陷后修复，重验 PASS。
+
+【证据】
+- 初始 `4358e95`：8 files changed, 1724 insertions
+- `.venv/bin/python -m pytest tests/unit/test_security.py tests/unit/test_tarball.py tests/unit/test_tarball_bomb.py -q` → `130 passed`；`make test` → `148 passed`
+- 真实冒烟：`octocat/Hello-World` → `owner octocat`、`repo Hello-World`、sha `7fd1a60b01f91b314f59955a4e4d4e80d8edf11d`、`files 1`、`coverage 1 1 1.0`
+- QA FAIL：`max_files` limit 未计入 `eligible`；修复 `8e243b2`：2 files changed, 4 insertions(+), 1 deletion(-)；重验 `130/148 passed`、运行时 `eligible 3 / scanned 2 / ratio 0.667`
+- `git diff --check` 退出码 0；两提交后 `git status` 干净
+
+【改动】`app/core/errors.py`、`app/core/security.py`、`app/sources/__init__.py`、`app/sources/base.py`、`app/sources/github_tarball.py`、`tests/unit/test_security.py`、`tests/unit/test_tarball.py`、`tests/unit/test_tarball_bomb.py`；commit `4358e95` + `8e243b2`。
+【未完成 / 未验证】未做接近 80MB/200MB 的大仓库压力测试；真实冒烟仅 1 文件小仓库；无 UI。
+【风险 / 需要你决定】实现初版 `_extract_tarball` 遗漏 `spool.seek(0)`，新增 GBK/正常解压测试复现后修复；已在 `AI_USAGE.md` 记录 6。
+【发现但未处理】Starlette/httpx 弃用 warning 来自现有 venv。
+
+## T-009 total_raw 防御分支回归测试
+
+- 日期：2026-11-28
+- 版本：V1
+- Baseline commit：`011d94b`
+- dev commit：`242033bdea7056f03a8842dea2f5f47b421e5917`
+- 允许文件：`tests/unit/test_tarball.py`
+
+【结论】完成：新增 `test_total_raw_budget_limit_is_counted_in_coverage`，未改生产代码；`test_tarball.py` `29 passed`、全量 `149 passed`，单个 commit。
+
+【证据】
+- `git log -1 --format=%H`（开工前）→ `011d94b6c43d3f8e464dfcd2ad43501560271432`
+- `.venv/bin/python -m pytest tests/unit/test_tarball.py -q` → `29 passed`
+- `make test` → `149 passed, 1 warning`，退出码 0
+- `git diff --check` → 无输出；提交后 `git status` 空
+- `git show --stat --oneline HEAD` → 1 file changed, 58 insertions(+), 1 deletion(-)
+
+【改动】`tests/unit/test_tarball.py`（fake tar，docstring 明确为防御分支；断言 eligible=1/scanned=0/ratio=0.0/skipped=one.txt:limit）；commit `242033b`。
+【未完成 / 未验证】`total_raw` 分支真实 tarfile 不可达，测试为防御性 fake；未做网络/UI。
+【风险 / 需要你决定】无。
+【发现但未处理】无范围外问题。
