@@ -145,3 +145,26 @@ dev commit：
 【未完成 / 未验证】`total_raw` 分支真实 tarfile 不可达，测试为防御性 fake；未做网络/UI。
 【风险 / 需要你决定】无。
 【发现但未处理】无范围外问题。
+
+## T-010 V1 Step 5 六个基础检测器
+
+- 日期：2026-11-28
+- 版本：V1 核心版
+- Baseline commit：`90a32f7`
+- dev commits：`9b2754d`（六检测器）+ `7bff647`（缺陷修复）+ `856083b`（1MB 载荷）+ `797eadd`（双斜杠路径）
+- 允许文件：`app/core/security.py`、`app/detectors/` 8 个文件、`tests/unit/` 9 个测试文件
+
+【结论】完成：六个检测器、`mask_secret`/`mask_user_path`、每类正/反/边界测试与 1MB 对抗测试落地；全量 `234 passed`；三轮自查/复核修复均通过。
+
+【证据】
+- `9b2754d`：18 files changed, 2553 insertions；目标测试 162 passed，`make test` 219 passed
+- `7bff647`：6 files changed, 150 insertions(+), 27 deletions(-)；修复 max_matches 误停后续文件、windows.only_start 重复、`C:/Users` 重复 kind；225 passed
+- `856083b`：1 file changed, 4 insertions；补 AKID//Users///home//file:/// 1MB 载荷；`test_regex_safety.py` 26 passed，全量 233 passed
+- `797eadd`：2 files changed, 30 insertions(+), 5 deletions(-)；`C://Users`/`C:///Users` 仅 1 条 windows_drive；`test_paths.py` 11 passed，全量 234 passed
+- 检测器只读 `RepoSnapshot`；`make_finding` 强制 `severity=None`/`deduction=0`；固定 token 用 `str.find`；脱敏通过；无网络/磁盘/执行
+- `git diff --check` 均退出码 0；四个提交后 `git status` 均空
+
+【改动】六检测器、共享 base、脱敏函数、测试；commit `9b2754d`/`7bff647`/`856083b`/`797eadd`。
+【未完成 / 未验证】未做真实仓库端到端；无 UI；readme/deps/startup/windows 未显式注入 200ms/30s 预算。
+【风险 / 需要你决定】空 README 返回 FAIL+5；`.env.example` 仍走通用 token 扫描；`C:///Users` 无正式测试；`file:///Users` 同报 user_home+file_uri。
+【发现但未处理】既有 Starlette/httpx 弃用 warning。

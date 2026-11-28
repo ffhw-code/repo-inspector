@@ -159,6 +159,25 @@ commit：
 - 决策 / 用户指令：用户要求补 `total_raw` 限流回归测试，并把 spool.seek 错误补入 `AI_USAGE.md`
 - 关联记录：`AI_USAGE.md` 记录 6（单独提交 `011d94b`、`cd00464`）；`docs/dev-workOut.md`/`docs/qa-workOut.md` T-009
 
+## T-010 V1 Step 5 六个基础检测器
+
+- 日期：2026-11-28
+- 版本：V1 核心版
+- 目标：README / 依赖 / 启动 / Windows / 路径 / 密钥六检测器；只读 snapshot、只产出事实，不评分
+- 允许文件：`app/core/security.py`、`app/detectors/` 8 个文件、`tests/unit/` 9 个测试文件
+- 验收命令：八组检测器测试；`make test`；`git diff --check`
+- 状态：已验收（用户 2026-11-28 确认）
+- 结果与证据：
+  - `9b2754d`：18 文件、2553 insertions；目标测试 162 passed，全量 219 passed
+  - `7bff647`：6 文件、150 insertions/27 deletions；修复单文件上限误停后续文件、`windows.only_start` 重复、`C:/Users` 重复 kind；225 passed
+  - `856083b`：1 文件、4 insertions；补 AKID/`/Users/`/`/home/`/`file:///` 1MB 载荷；233 passed
+  - `797eadd`：2 文件、30 insertions/5 deletions；覆盖 `C://Users`/`C:///Users`；234 passed
+  - QA 独立复核 PASS：范围 18 文件允许；检测器仅 `base.make_finding` 写 `severity=None`/`deduction=0`；无网络/磁盘/执行；规则 ID/tags 对齐 2.5.5；脱敏通过；旧测试未弱化；`C://Users` 修复 PASS
+- commit：`9b2754d` + `7bff647` + `856083b` + `797eadd`
+- 决策 / 用户指令：用户接受 `.env.example` 继续扫描 + Step 6 medium 降级、不触发 critical 封顶的四条约束；要求补 `C://Users`
+- 关联 dev/qa 记录：`docs/dev-workOut.md` T-010、`docs/qa-workOut.md` T-010
+- 已知风险：`readme/deps/startup/windows` 未显式使用 200ms/30s 预算；空 README 返回 FAIL+5；`.env.example` 仍走通用 token 扫描；`C:///Users` 无正式测试；`file:///Users` 同时报 user_home+file_uri
+
 ## 过程纠错
 
 - 2026-11-27：PM 未授权启动 Step 2，创建 `app/core/schemas.py` / `app/core/__init__.py`；用户叫停；已删除并回到 `26ba5e6`。详见 `AI_USAGE.md` 记录 2。

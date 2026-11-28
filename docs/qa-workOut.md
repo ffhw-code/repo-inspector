@@ -135,3 +135,22 @@ dev commit：
 
 【未验证】未在 pre-fix 代码上跑该测试（不能改生产代码/切 commit）；真实 tarfile 不产生该防御场景
 【风险 / 需要你决定】新测试依赖 monkeypatch `tarfile.open` 与私有 `_extract_tarball`；无阻塞
+
+## T-010 V1 Step 5 六个基础检测器
+
+- 日期：2026-11-28
+- 版本：V1 核心版
+- Baseline commit：`90a32f7`
+- dev commits：`9b2754d` + `7bff647` + `856083b` + `797eadd`
+- 范围核对：`90a32f7..7bff647` 18 个允许文件；`856083b` 仅 test_regex_safety；`797eadd` 仅 paths.py + test_paths.py；无多出
+
+【结论】PASS
+
+【证据】
+- 初始六检测器：目标 162 passed、`make test` 219 passed；`7bff647` 后 225 passed
+- 最终 `797eadd`：`make test` 234 passed；`test_paths.py` 11 passed；`C://Users/alice/project` 1 条 windows_drive、证据 `C://Users/***/project`；`C:///Users` 临时实测 1 条；独立 `/home` 正常；`file:///Users` 仍 2 条（既有行为）
+- 检测器无 `severity=`/`deduction=` 赋值（仅 base None/0）；无网络/磁盘/执行；规则 ID/tags 对齐 DESIGN 2.5.5；`mask_secret`/`mask_user_path` 脱敏通过；`.env` 只键名；PEM 只 header；无 skip/xfail；旧测试未弱化
+- `git status` 空、`git diff --check` 0；dev 声称的 commit/统计/测试数均复现
+
+【未验证】未做真实仓库端到端；readme/deps/startup/windows 的 200ms/30s 预算未直接注入测试；`C:///Users` 无正式测试；无 UI
+【风险 / 需要你决定】空 README FAIL+5；`.env.example` 仍走 token 扫描；`file:///Users` 同报两 kind；无阻塞
