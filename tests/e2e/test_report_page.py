@@ -41,6 +41,15 @@ def test_demo_report_page_renders_core_sections() -> None:
     assert "超过大小" in text
 
 
+def test_demo_report_page_has_new_analysis_and_repository_links() -> None:
+    response = client.get("/reports/demo")
+
+    assert response.status_code == 200
+    text = response.text
+    assert '<a class="button" href="/">新分析</a>' in text
+    assert "仓库主页" in text
+
+
 def test_demo_report_page_escapes_content_and_hides_enum_repr() -> None:
     response = client.get("/reports/demo")
 

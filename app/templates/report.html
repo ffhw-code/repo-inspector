@@ -49,7 +49,13 @@
       （{{ report.coverage.scanned_files }}/{{ report.coverage.eligible_files }} 个文件）
     </p>
   </div>
-  <a class="button" href="{{ report.repo.url }}">仓库主页</a>
+  <div
+    class="report-actions"
+    style="display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center;"
+  >
+    <a class="button" href="/">新分析</a>
+    <a class="button" href="{{ report.repo.url }}">仓库主页</a>
+  </div>
 </section>
 
 {% if report.coverage.ratio < 0.8 %}
