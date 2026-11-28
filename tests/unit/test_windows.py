@@ -110,3 +110,56 @@ def test_uppercase_extension_and_empty_content(make_snapshot) -> None:
     assert finding.rule_id == "windows.script"
     assert finding.tags[1] == "purpose:deploy"
     assert "DEPLOY.PS1" in finding.evidence_masked
+
+
+def test_multiple_start_scripts_produce_single_only_start(
+    make_snapshot,
+) -> None:
+    snapshot = make_snapshot(
+        {
+            "start.bat": "@echo off\n",
+            "run.ps1": "Write-Host 'run'\n",
+        }
+    )
+    result = WindowsScriptDetector().run(snapshot)
+
+    assert result.status is CheckStatus.FAIL
+    scripts = [
+        finding
+        for finding in result.findings
+        if finding.rule_id == "windows.script"
+    ]
+    only_start = [
+        finding
+        for finding in result.findings
+        if finding.rule_id == "windows.only_start"
+    ]
+    assert len(scripts) == 2
+    assert len(only_start) == 1
+    assert only_start[0].file == "start.bat"
+
+
+def test_multiple_start_scripts_with_alternative_skip_only_start(
+    make_snapshot,
+) -> None:
+    snapshot = make_snapshot(
+        {
+            "start.bat": "@echo off\n",
+            "run.ps1": "Write-Host 'run'\n",
+            "Makefile": "run:\n\tpython app.py\n",
+        }
+    )
+    result = WindowsScriptDetector().run(snapshot)
+
+    assert result.status is CheckStatus.WARN
+    assert not any(
+        finding.rule_id == "windows.only_start"
+        for finding in result.findings
+    )
+    assert len(
+        [
+            finding
+            for finding in result.findings
+            if finding.rule_id == "windows.script"
+        ]
+    ) == 2

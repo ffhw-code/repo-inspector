@@ -1,3 +1,4 @@
+from app.config import settings
 from app.core.schemas import CheckStatus
 from app.detectors.secrets import SecretsDetector
 
@@ -158,3 +159,24 @@ def test_empty_and_unusual_content_does_not_raise(make_snapshot) -> None:
 
     assert result.status is CheckStatus.PASS
     assert result.findings == []
+
+
+def test_file_match_limit_does_not_stop_later_files(
+    make_snapshot, monkeypatch
+) -> None:
+    monkeypatch.setattr(settings, "max_matches_per_file", 1)
+    snapshot = make_snapshot(
+        {
+            "src/first.py": (
+                'A = "sk-abcdefghijklmnop0001"\n'
+                'B = "sk-abcdefghijklmnop0002"\n'
+            ),
+            "src/second.py": 'C = "sk-abcdefghijklmnop0003"\n',
+        }
+    )
+    result = SecretsDetector().run(snapshot)
+
+    assert any(
+        finding.file == "src/second.py" for finding in result.findings
+    )
+    assert any("src/first.py" in note for note in result.notes)

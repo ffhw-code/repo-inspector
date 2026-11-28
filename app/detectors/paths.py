@@ -76,6 +76,13 @@ def _user_home_matches(line: str):
             start = line.find(prefix, position)
             if start < 0:
                 break
+            if (
+                start >= 2
+                and line[start - 2].isalpha()
+                and line[start - 1] == ":"
+            ):
+                position = start + len(prefix)
+                continue
             name_start = start + len(prefix)
             end = name_start
             while (
@@ -104,7 +111,6 @@ class PathsDetector:
         notes: list[str] = []
         started_scan = time.perf_counter()
         scanned_files = 0
-        limit_hit = False
 
         for entry in snapshot.files:
             if total_scan_exceeded(started_scan):
@@ -121,11 +127,9 @@ class PathsDetector:
             per_file = 0
             for line_number, line in iter_lines(text):
                 if total_scan_exceeded(started_scan):
-                    limit_hit = True
                     notes.append("达到总扫描时间预算，停止路径扫描")
                     break
                 if scan_time_exceeded(started_file):
-                    limit_hit = True
                     notes.append(
                         f"{entry.path}: 超过单文件扫描预算，已停止"
                     )
@@ -177,15 +181,12 @@ class PathsDetector:
                     )
                     per_file += 1
                     if per_file >= settings.max_matches_per_file:
-                        limit_hit = True
                         notes.append(
                             f"{entry.path}: 达到单文件匹配上限，已停止"
                         )
                         break
                 if per_file >= settings.max_matches_per_file:
                     break
-            if limit_hit and per_file >= settings.max_matches_per_file:
-                break
 
         if not findings:
             status = CheckStatus.PASS

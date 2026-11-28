@@ -129,7 +129,7 @@ class WindowsScriptDetector:
         alternatives = _alternative_sources(snapshot)
         has_alternative = bool(alternatives)
         findings = []
-        only_start_count = 0
+        only_start_file: str | None = None
         for entry in scripts:
             text = snapshot.read_text(entry.path) or ""
             purpose = _infer_purpose(entry.path, text)
@@ -152,25 +152,29 @@ class WindowsScriptDetector:
                     policy_dependent=True,
                 )
             )
-            if purpose == "start" and not has_alternative:
-                only_start_count += 1
-                findings.append(
-                    make_finding(
-                        self.check_id,
-                        "windows.only_start",
-                        "启动方式仅覆盖 Windows",
-                        rationale="启动脚本只有 Windows 版本，Linux/CI 使用者无法按仓库内容启动。",
-                        recommendation="提供并记录跨平台启动命令。",
-                        file=entry.path,
-                        evidence=f"{entry.path} 是启动脚本，未找到跨平台替代",
-                        confidence=Confidence.HIGH,
-                        context=FileContext.BUILD,
-                        tags=["windows", "portability"],
-                        policy_dependent=True,
-                    )
-                )
+            if (
+                purpose == "start"
+                and not has_alternative
+                and only_start_file is None
+            ):
+                only_start_file = entry.path
 
-        if only_start_count:
+        if only_start_file is not None:
+            findings.append(
+                make_finding(
+                    self.check_id,
+                    "windows.only_start",
+                    "启动方式仅覆盖 Windows",
+                    rationale="启动脚本只有 Windows 版本，Linux/CI 使用者无法按仓库内容启动。",
+                    recommendation="提供并记录跨平台启动命令。",
+                    file=only_start_file,
+                    evidence=f"{only_start_file} 是启动脚本，未找到跨平台替代",
+                    confidence=Confidence.HIGH,
+                    context=FileContext.BUILD,
+                    tags=["windows", "portability"],
+                    policy_dependent=True,
+                )
+            )
             status = CheckStatus.FAIL
             summary = "存在 Windows-only 启动脚本，且未找到跨平台替代。"
         else:

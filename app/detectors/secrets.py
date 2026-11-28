@@ -329,8 +329,6 @@ class SecretsDetector:
                         record["locations"].append(location)
                 if per_file > settings.max_matches_per_file:
                     break
-            if per_file > settings.max_matches_per_file:
-                break
 
         for (kind, _), record in records.items():
             locations = record["locations"]
