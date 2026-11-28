@@ -4,6 +4,8 @@ import pytest
 from app.core.errors import RepoError
 from app.core.security import (
     is_ignored_path,
+    mask_secret,
+    mask_user_path,
     normalize_tar_path,
     parse_repo_url,
 )
@@ -175,3 +177,40 @@ def test_is_ignored_path(path: str, expected: bool) -> None:
 )
 def test_classify_context(path: str, expected: FileContext) -> None:
     assert classify_context(path) is expected
+
+
+def test_mask_secret_keeps_only_four_chars_on_each_side() -> None:
+    assert mask_secret("sk-abcdefghijklmnop1234") == "sk-a***1234"
+
+
+def test_mask_secret_fully_masks_short_values() -> None:
+    assert mask_secret("") == "***"
+    assert mask_secret("short") == "***"
+    assert mask_secret("exactly12chr") == "***"
+
+
+def test_mask_secret_masks_thirteen_char_value() -> None:
+    assert mask_secret("abcdefghijklm") == "abcd***jklm"
+
+
+def test_mask_user_path_masks_mac_and_linux_homes() -> None:
+    assert mask_user_path("/Users/alice/project") == "/Users/***/project"
+    assert mask_user_path("/home/bob/project") == "/home/***/project"
+
+
+def test_mask_user_path_masks_windows_home_with_escaped_slashes() -> None:
+    single = "C:\\Users\\alice\\project"
+    escaped = "C:\\\\Users\\\\bob\\\\project"
+
+    masked_single = mask_user_path(single)
+    masked_escaped = mask_user_path(escaped)
+
+    assert masked_single == "C:\\Users\\***\\project"
+    assert "C:\\Users\\***" in masked_escaped
+    assert "alice" not in masked_single
+    assert "bob" not in masked_escaped
+
+
+def test_mask_user_path_leaves_other_text_unchanged() -> None:
+    text = "user data in /var/tmp and https://github.com/octocat"
+    assert mask_user_path(text) == text

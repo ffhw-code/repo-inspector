@@ -135,3 +135,24 @@ def normalize_tar_path(name: str) -> str | None:
 def is_ignored_path(path: str) -> bool:
     """True when any path segment is a vendor/derived directory."""
     return any(part.lower() in _IGNORED_SEGMENTS for part in path.split("/"))
+
+
+_WIN_USER_PATH_RE = re.compile(r"(?i)([A-Za-z]):\\+Users\\+[^\\\s]+")
+_MAC_USER_PATH_RE = re.compile(r"/Users/[^/\s]+/")
+_LINUX_USER_PATH_RE = re.compile(r"/home/[^/\s]+/")
+
+
+def mask_secret(value: str) -> str:
+    """Mask a secret, keeping only the first and last four characters."""
+    if len(value) > 12:
+        return f"{value[:4]}***{value[-4:]}"
+    return "***"
+
+
+def mask_user_path(text: str) -> str:
+    """Replace user names in Unix and Windows home paths with ``***``."""
+    text = _WIN_USER_PATH_RE.sub(
+        lambda match: f"{match.group(1)}:\\Users\\***", text
+    )
+    text = _MAC_USER_PATH_RE.sub("/Users/***/", text)
+    return _LINUX_USER_PATH_RE.sub("/home/***/", text)
