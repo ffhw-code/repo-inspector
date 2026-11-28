@@ -343,8 +343,9 @@ def test_max_files_limit_stops_extraction() -> None:
     assert set(snapshot.contents) == {"a.txt", "b.txt"}
     limit = [s for s in snapshot.coverage.skipped if s.reason == "limit"]
     assert [s.path for s in limit] == ["c.txt"]
-    assert snapshot.coverage.eligible_files == 2
+    assert snapshot.coverage.eligible_files == 3
     assert snapshot.coverage.scanned_files == 2
+    assert snapshot.coverage.ratio == 0.667
 
 
 def test_text_total_budget_stops_extraction() -> None:

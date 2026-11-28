@@ -459,6 +459,7 @@ class GitHubTarballSource:
 
                         file_count += 1
                         if file_count > settings.max_files:
+                            eligible += 1
                             skipped.append(SkippedFile(path=path, reason="limit"))
                             break
 
@@ -494,6 +495,7 @@ class GitHubTarballSource:
                         data = extracted.read(settings.max_file_bytes)
                         total_raw += len(data)
                         if total_raw > settings.max_uncompressed_bytes:
+                            eligible += 1
                             skipped.append(SkippedFile(path=path, reason="limit"))
                             break
 
