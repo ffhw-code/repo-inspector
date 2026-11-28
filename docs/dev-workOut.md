@@ -237,3 +237,25 @@ dev commit：
 【未完成 / 未验证】未在浏览器打开（无模板改动）；未做真实网络端到端。
 【风险 / 需要你决定】`_succeeded_reports` 只增不减；内存 Report 保留原文；`REPORT_NOT_FOUND` 扩展；`_ensure_report_saved` 异常分支未覆盖。
 【发现但未处理】既有 Starlette/httpx 弃用 warning。
+
+## T-014 V1 Step 9 报告页新分析入口
+
+- 日期：2026-11-28
+- 版本：V1 核心版
+- Baseline commit：`6d9843b`
+- dev commit：`1834dccc8fee52eb4d735d9d4abea4e846fd99ac`
+- 允许文件：`app/templates/report.html`、`tests/e2e/test_report_page.py`
+
+【结论】完成：报告头新增“新分析”（href="/"）与“仓库主页”链接；`405 passed`。
+
+【证据】
+- `pytest tests/e2e/test_report_page.py -q` → `5 passed`
+- `make test` → `405 passed, 1 warning`
+- `curl /reports/demo` → 200，HTML 含 `<a class="button" href="/">新分析</a>` 与“仓库主页”
+- `git diff --check` 0；提交后 `git status` 空
+- `git show --stat` → 2 files changed, 16 insertions(+), 1 deletion(-)
+
+【改动】`report.html` 新增 `report-actions` flex 容器与“新分析”链接；报告页测试新增断言；commit `1834dcc`。
+【未完成 / 未验证】未在真实浏览器人工打开；移动端换行未人工验证。
+【风险 / 需要你决定】行内样式暂未迁移到 app.css；无阻塞。
+【发现但未处理】无。

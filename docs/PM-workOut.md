@@ -237,6 +237,26 @@ commit：
 - 关联 dev/qa 记录：`docs/dev-workOut.md` T-013、`docs/qa-workOut.md` T-013
 - 已知风险：`_succeeded_reports` 只增不减；内存 Report 保留 README 原文（输出副本脱敏）；`REPORT_NOT_FOUND` 扩展；`_ensure_report_saved` 异常分支未覆盖
 
+## T-014 V1 Step 9 收尾（新分析入口/README/tag）
+
+- 日期：2026-11-28
+- 版本：V1 核心版（最后一步）
+- 目标：报告页“新分析”入口；正式 README；AI_USAGE 最终验证；V1 总验收与 tag
+- 允许文件：`app/templates/report.html`、`tests/e2e/test_report_page.py`、`README.md`、`AI_USAGE.md`（PM 文档）
+- 验收命令：`make test`；报告页链接测试；真实 API 闭环；用户 V1 总验收
+- 状态：已验收（用户 2026-11-28 V1 总验收通过；随后因超时暂停后续工作）
+- 结果与证据：
+  - `1834dcc`：报告页新增“新分析”+“仓库主页”链接；2 文件、16 insertions/1 deletion；`405 passed`
+  - `a548c01`：正式 `README.md`（快速开始、检测/评分、安全限制、更新跟踪四问、结构/命令、AI_USAGE 链接）
+  - `581e694`：AI_USAGE 最终验证更新（405 passed、真实 API 闭环、未验证项）
+  - 最终真实链路：`octocat/Hello-World` → job succeeded → report `49ceb119…`、sha `7fd1a60b…`、54/C、6 checks/9 findings、coverage 1/1/1.0；API README 摘要/标题为空；报告页含“新分析/仓库主页”
+  - 最终 `make test` → `405 passed, 1 warning`；工作区干净；8000 已释放
+- commit：`1834dcc` + `a548c01` + `581e694`
+- tag：`v1.0-core`（V1 完成）
+- 决策 / 用户指令：用户确认 V1 总验收通过；因 48h 超时，后续 V1.1/V1.2 暂停；要求 tag、补记、检查收尾、评估 GitHub 部署
+- 关联 dev/qa 记录：`docs/dev-workOut.md` T-014；本任务 QA 未参与（UI 小改 + PM 文档），不补写 QA
+- 已知边界：报告仅进程内、无历史/导出；仅 Linux/CI；V1.1/V1.2 未做；`REPORT_NOT_FOUND` 为 V1 扩展
+
 ## 过程纠错
 
 - 2026-11-27：PM 未授权启动 Step 2，创建 `app/core/schemas.py` / `app/core/__init__.py`；用户叫停；已删除并回到 `26ba5e6`。详见 `AI_USAGE.md` 记录 2。
