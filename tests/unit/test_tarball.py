@@ -7,7 +7,8 @@ import pytest
 
 from app.config import Settings
 from app.core.errors import RepoError
-from app.core.schemas import FileContext
+from app.core.schemas import FileContext, SkippedFile
+from app.sources import github_tarball
 from app.sources.github_tarball import GitHubTarballSource
 
 OWNER = "octocat"
@@ -364,6 +365,62 @@ def test_text_total_budget_stops_extraction() -> None:
     assert snapshot.coverage.eligible_files == 2
     assert snapshot.coverage.scanned_files == 1
     assert snapshot.coverage.ratio == 0.5
+
+
+def test_total_raw_budget_limit_is_counted_in_coverage(monkeypatch) -> None:
+    """Defensive branch: a real tar stream never exceeds the declared size.
+
+    tarfile normally returns at most ``member.size`` bytes, so this path is
+    unreachable with a well-formed archive. The fake tar simulates a broken
+    extractor returning more bytes than declared to exercise the guard.
+    """
+    max_uncompressed_bytes = 1024 * 1024
+    oversized_payload = b"a" * (max_uncompressed_bytes + 1)
+
+    class FakeMember:
+        name = "root-abc/one.txt"
+        size = 1
+
+        def isfile(self) -> bool:
+            return True
+
+    class FakeExtractedFile:
+        def read(self, size: int) -> bytes:
+            assert size == 2 * 1024 * 1024
+            return oversized_payload
+
+    class FakeTar:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc_info) -> bool:
+            return False
+
+        def __iter__(self):
+            return iter([FakeMember()])
+
+        def extractfile(self, member):
+            assert member.name == "root-abc/one.txt"
+            return FakeExtractedFile()
+
+    monkeypatch.setattr(
+        github_tarball.tarfile, "open", lambda *args, **kwargs: FakeTar()
+    )
+    settings = Settings(
+        _env_file=None, max_uncompressed_mb=1, max_file_mb=2
+    )
+    source = GitHubTarballSource(settings=settings)
+
+    contents, files, coverage = source._extract_tarball(io.BytesIO(b""))
+
+    assert contents == {}
+    assert files == []
+    assert coverage.eligible_files == 1
+    assert coverage.scanned_files == 0
+    assert coverage.ratio == 0.0
+    assert coverage.skipped == [
+        SkippedFile(path="one.txt", reason="limit")
+    ]
 
 
 def test_gitmodules_produces_note() -> None:
