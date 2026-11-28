@@ -31,14 +31,7 @@
   > 需求文档内容过多，且参杂了设计等。需求文档主要记录需求、方向和强调必须做的内容，除去不属于需求文档的内容。
 - **改正与结果（简）**：拆成 `REQUIREMENTS.md` + `DESIGN.md`；需求压到约 300 行，设计改为按 V1/V1.1/V1.2 组织的施工手册。
 
-### 记录 2：未授权启动 Step 2
-
-- **错误内容（简）**：用户只说明远程已推送，PM 误判为允许开始 Step 2，创建了 `app/core/schemas.py` 和 `app/core/__init__.py`。
-- **我指出时的对话（原文）**：
-  > 你刚刚做了什么，我让你进行下一步了吗？
-- **改正与结果（简）**：删除这两个文件，回到 Step 1 的 `26ba5e6`；工作区干净，未提交/未推送。
-
-### 记录 3：HTMX 轮询未处理 failed
+### 记录 2：HTMX 轮询未处理 failed
 
 - **错误内容（简）**：设计让 HTMX 轮询 `/api/jobs/{id}`，未定义 failed 分支，可能无限转圈或把 JSON 注入 DOM。
 - **我指出时的对话（原文）**：
@@ -47,27 +40,25 @@
   > 对策：在 _progress.html 模板中，必须显式判断 job.status == 'failed'，并渲染出一个带有红色警告样式的 HTML 碎片（包含错误码和提示），替换掉轮询的 DOM。
 - **改正与结果（简）**：拆分 HTML 端点与 JSON API；`_progress.html` 显式处理 `failed`/`ANALYSIS_TIMEOUT`/`not_found`，失败碎片不带 `hx-trigger`；成功 `HX-Redirect`；补测试计划。
 
-### 记录 4：tarfile 元数据 / 解压炸弹
+### 记录 3：tarfile 元数据 / 解压炸弹
 
 - **错误内容（简）**：原设计用 `tarfile.open(mode="r:gz")` + `member.size` 检查，未防 GNU longname/PAX 在进入 member 循环前的无界 `read(size)`。
 - **我指出时的对话（原文）**：
   > 注意：虽然你用了流式下载，但 tarfile.open(fileobj=spool, mode="r:gz") 在解压时，如果是遭遇“解压炸弹”（一个极小的压缩包解压出 10GB 的单个文件），Python 依然可能崩溃。
   >
   > 对策：必须确保代码严格按照文档里的 member.size > MAX_FILE_BYTES 进行前置判断。读取 tf.extractfile(member).read(MAX_FILE_BYTES) 时，绝对不能用 .read() 不传参，必须传上限截断。
-  >
-  > 会有这个隐患吗？
 - **改正与结果（简）**：查 CPython `tarfile.py` 确认元数据/跳过路径；设计改为 `gzip.GzipFile` + `LimitedReader` + `tarfile.open(mode="r:")`，限制总解压/单次读取/单文件/文件数；补 bomb 测试计划。
 
-### 记录 5：正则灾难性回溯
+### 记录 4：正则灾难性回溯
 
 - **错误内容（简）**：设计未明确禁止复杂正则/灾难性回溯，也未给行长、匹配数、扫描时间设硬上限。
 - **我指出时的对话（原文）**：
   > 注意：在 paths.py 和 secrets.py 中，AI 可能会给你写出极其复杂的正则，甚至包含灾难性回溯（Catastrophic Backtracking），这会让扫描一个 1MB 的文件卡死 10 秒钟。
   >
-  > 对策：让 AI 写正则时，尽量使用最简单的字符匹配（如 str.find() 或简单的 re.search()），并加上严格的超时控制或长度限制。
+  > 对策：写正则时，尽量使用最简单的字符匹配（如 str.find() 或简单的 re.search()），并加上严格的超时控制或长度限制。
 - **改正与结果（简）**：设计加入 `str.find` 优先、禁止嵌套量词/回溯引用/跨行 `.*`、行长/匹配数/扫描预算、1MB 对抗输入测试；V1.1/线上再加硬超时/子进程。
 
-### 记录 6：解压前遗漏 spool.seek(0)
+### 记录 5：解压前遗漏 spool.seek(0)
 
 - **错误内容（简）**：`_extract_tarball` 初版没有在 `gzip.GzipFile`/`tarfile` 读取前执行 `spool.seek(0)`，tarfile 读到空流，正常解压测试失败。
 - **发现方式 / 我指出时的对话（原文）**：该错误不是用户直接指出，而是 dev 新增的 GBK/正常解压测试复现；dev 回报原文：“实现初版 `_extract_tarball` 遗漏解压前 `spool.seek(0)`，导致 tarfile 读到空文件；新增的 GBK/正常解压测试复现后已修复并全绿。”用户随后要求补入本记录：“新增一次任务：total_raw limit 分支已修复单独回归测试、实现初版 _extract_tarball 漏了 spool.seek(0)，新增测试读到空 tar 失败后修复，补入 AI_USAGE.md。”

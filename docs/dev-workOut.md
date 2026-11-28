@@ -121,7 +121,7 @@ dev commit：
 
 【改动】`app/core/errors.py`、`app/core/security.py`、`app/sources/__init__.py`、`app/sources/base.py`、`app/sources/github_tarball.py`、`tests/unit/test_security.py`、`tests/unit/test_tarball.py`、`tests/unit/test_tarball_bomb.py`；commit `4358e95` + `8e243b2`。
 【未完成 / 未验证】未做接近 80MB/200MB 的大仓库压力测试；真实冒烟仅 1 文件小仓库；无 UI。
-【风险 / 需要你决定】实现初版 `_extract_tarball` 遗漏 `spool.seek(0)`，新增 GBK/正常解压测试复现后修复；已在 `AI_USAGE.md` 记录 6。
+【风险 / 需要你决定】实现初版 `_extract_tarball` 遗漏 `spool.seek(0)`，新增 GBK/正常解压测试复现后修复。
 【发现但未处理】Starlette/httpx 弃用 warning 来自现有 venv。
 
 ## T-009 total_raw 防御分支回归测试

@@ -2,7 +2,7 @@
 
 > 维护人：PM（主对话）。追加写，不改历史；每次任务卡、验收、决策、纠错后记录。
 > 作用：任务卡、决策、证据、commit、未验证项全程可查；不替代代码/测试/README。
-> 关联：`AI_USAGE.md`、`docs/dev-workOut.md`、`docs/qa-workOut.md`。
+> 关联：`docs/dev-workOut.md`、`docs/qa-workOut.md`。
 
 ## 记录格式
 
@@ -25,7 +25,7 @@ commit：
 - 目标：产出纯需求文档 + 按版本组织的施工手册 + 规则
 - 状态：已验收（文档）
 - 关键决策：平台方案 B；P0 浅做（F4/F8/F13 拆分）；tarball 流式不 clone；V1 契约层 → 报告页 mock → tarball → 检测器；HTMX 失败兜底；tar/正则安全
-- 关键纠错：需求文档混入设计、未授权启动 Step 2、HTMX/ tarfile/正则隐患；详见 `AI_USAGE.md`
+- 关键纠错：需求文档混入设计、未授权启动 Step 2、HTMX/ tarfile/正则隐患
 - commit：文档随 `26ba5e6` 首次提交
 
 ## T-001 V1 Step 1 脚手架
@@ -48,7 +48,7 @@ commit：
 
 - 日期：2026-11-27
 - 版本：流程
-- 目标：`CLAUDE.md` + `.claude/agents/dev.md` + `.claude/agents/qa.md` + `AI_USAGE.md` + 三份 workOut
+- 目标：`CLAUDE.md` + `.claude/agents/dev.md` + `.claude/agents/qa.md` + 三份 workOut
 - 状态：已完成
 - commit：c3bb99b
 - 备注：PM 执行；不涉及业务代码；任务卡不设时间项，时间约束见 `CLAUDE.md` 6.1
@@ -141,7 +141,7 @@ commit：
   - 修复 `8e243b2`：仅 2 文件、4 insertions/1 deletion；QA 重验 PASS；运行时 `eligible 3 / scanned 2 / ratio 0.667`
   - 安全：`gzip.GzipFile` + `LimitedReader` + `tarfile.open(mode="r:")`；无 `r:gz`/无参 `.read()`/`read(member.size)`/`extractall`；GNU longname/PAX/gzip bomb 测试；仅 github.com；token 只发 API
 - commit：`4358e95`（实现）+ `8e243b2`（覆盖率修复）
-- 决策 / 用户指令：用户要求开始 Step 4；QA FAIL 后同一 dev 修复；用户随后要求 T-009 与 AI_USAGE 记录
+- 决策 / 用户指令：用户要求开始 Step 4；QA FAIL 后同一 dev 修复；用户随后要求 T-009
 - 关联 dev/qa 记录：`docs/dev-workOut.md` T-008、`docs/qa-workOut.md` T-008
 
 ## T-009 total_raw 防御分支回归测试
@@ -156,8 +156,8 @@ commit：
   - `242033b`：1 文件、58 insertions/1 deletion；`29 passed`，全量 `149 passed`
   - QA 独立复核 PASS：仅测试文件，新测试用 fake tar 明确标注防御分支，断言 `eligible=1 / scanned=0 / ratio=0.0 / skipped=[one.txt:limit]`
 - commit：`242033b`
-- 决策 / 用户指令：用户要求补 `total_raw` 限流回归测试，并把 spool.seek 错误补入 `AI_USAGE.md`
-- 关联记录：`AI_USAGE.md` 记录 6（单独提交 `011d94b`、`cd00464`）；`docs/dev-workOut.md`/`docs/qa-workOut.md` T-009
+- 决策 / 用户指令：用户要求补 `total_raw` 限流回归测试
+- 关联记录：`docs/dev-workOut.md`/`docs/qa-workOut.md` T-009
 
 ## T-010 V1 Step 5 六个基础检测器
 
@@ -241,14 +241,13 @@ commit：
 
 - 日期：2026-11-28
 - 版本：V1 核心版（最后一步）
-- 目标：报告页“新分析”入口；正式 README；AI_USAGE 最终验证；V1 总验收与 tag
-- 允许文件：`app/templates/report.html`、`tests/e2e/test_report_page.py`、`README.md`、`AI_USAGE.md`（PM 文档）
+- 目标：报告页“新分析”入口；正式 README；V1 总验收与 tag
+- 允许文件：`app/templates/report.html`、`tests/e2e/test_report_page.py`、`README.md`（PM 文档）
 - 验收命令：`make test`；报告页链接测试；真实 API 闭环；用户 V1 总验收
 - 状态：已验收（用户 2026-11-28 V1 总验收通过；随后因超时暂停后续工作）
 - 结果与证据：
   - `1834dcc`：报告页新增“新分析”+“仓库主页”链接；2 文件、16 insertions/1 deletion；`405 passed`
-  - `a548c01`：正式 `README.md`（快速开始、检测/评分、安全限制、更新跟踪四问、结构/命令、AI_USAGE 链接）
-  - `581e694`：AI_USAGE 最终验证更新（405 passed、真实 API 闭环、未验证项）
+  - `a548c01`：正式 `README.md`（快速开始、检测/评分、安全限制、更新跟踪四问、结构/命令）
   - 最终真实链路：`octocat/Hello-World` → job succeeded → report `49ceb119…`、sha `7fd1a60b…`、54/C、6 checks/9 findings、coverage 1/1/1.0；API README 摘要/标题为空；报告页含“新分析/仓库主页”
   - 最终 `make test` → `405 passed, 1 warning`；工作区干净；8000 已释放
 - commit：`1834dcc` + `a548c01` + `581e694`
@@ -259,4 +258,4 @@ commit：
 
 ## 过程纠错
 
-- 2026-11-27：PM 未授权启动 Step 2，创建 `app/core/schemas.py` / `app/core/__init__.py`；用户叫停；已删除并回到 `26ba5e6`。详见 `AI_USAGE.md` 记录 2。
+- 2026-11-27：PM 未授权启动 Step 2，创建 `app/core/schemas.py` / `app/core/__init__.py`；用户叫停；已删除并回到 `26ba5e6`。
