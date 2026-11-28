@@ -137,6 +137,20 @@ def test_standalone_home_path_still_reports_user_home(make_snapshot) -> None:
     assert finding.evidence_masked == "/home/***/project"
 
 
+def test_double_forward_slash_drive_is_not_duplicated(
+    make_snapshot,
+) -> None:
+    snapshot = make_snapshot(
+        {"src/config.py": "ROOT = 'C://Users/alice/project'\n"}
+    )
+    result = PathsDetector().run(snapshot)
+
+    assert len(result.findings) == 1
+    finding = result.findings[0]
+    assert finding.tags == ["paths", "kind:windows_drive"]
+    assert finding.evidence_masked == "C://Users/***/project"
+
+
 def test_file_match_limit_does_not_stop_later_files(
     make_snapshot, monkeypatch
 ) -> None:

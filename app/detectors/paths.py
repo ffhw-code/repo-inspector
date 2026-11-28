@@ -69,6 +69,21 @@ def _window(line: str, start: int) -> str:
     return mask_user_path(line[start:end])
 
 
+def _is_drive_prefixed(line: str, start: int) -> bool:
+    if start >= 2 and line[start - 2].isalpha() and line[start - 1] == ":":
+        return True
+    slash = start
+    while slash > 0 and line[slash - 1] == "/":
+        slash -= 1
+    if (
+        slash < 2
+        or not line[slash - 2].isalpha()
+        or line[slash - 1] != ":"
+    ):
+        return False
+    return slash == 2 or not line[slash - 3].isalnum()
+
+
 def _user_home_matches(line: str):
     for prefix in ("/Users/", "/home/"):
         position = 0
@@ -76,11 +91,7 @@ def _user_home_matches(line: str):
             start = line.find(prefix, position)
             if start < 0:
                 break
-            if (
-                start >= 2
-                and line[start - 2].isalpha()
-                and line[start - 1] == ":"
-            ):
+            if _is_drive_prefixed(line, start):
                 position = start + len(prefix)
                 continue
             name_start = start + len(prefix)
