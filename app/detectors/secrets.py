@@ -38,6 +38,18 @@ _PLACEHOLDER_TOKENS = (
     "dummy",
     "test",
     "***",
+    "api_key_here",
+    "your_api_key",
+    "your_token",
+    "token_here",
+    "secret_here",
+    "replace_me",
+    "placeholder",
+    "insert_your",
+    "redacted",
+    "not_a_real",
+    "fake_key",
+    "sample_key",
 )
 _PEM_HEADERS = (
     "-----BEGIN PRIVATE KEY-----",

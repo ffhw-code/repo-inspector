@@ -1,3 +1,5 @@
+import pytest
+
 from app.config import settings
 from app.core.schemas import CheckStatus
 from app.detectors.secrets import SecretsDetector
@@ -180,3 +182,43 @@ def test_file_match_limit_does_not_stop_later_files(
         finding.file == "src/second.py" for finding in result.findings
     )
     assert any("src/first.py" in note for note in result.notes)
+
+
+EXPLICIT_PLACEHOLDERS = (
+    "api_key_here",
+    "your_api_key",
+    "your_token",
+    "token_here",
+    "secret_here",
+    "replace_me",
+    "placeholder",
+    "insert_your",
+    "redacted",
+    "not_a_real",
+    "fake_key",
+    "sample_key",
+)
+
+
+@pytest.mark.parametrize("placeholder", EXPLICIT_PLACEHOLDERS)
+def test_explicit_placeholder_tokens_are_ignored(
+    make_snapshot, placeholder
+) -> None:
+    padded = placeholder + "0" * (20 - len(placeholder))
+    snapshot = make_snapshot({"src/config.py": f'KEY = "sk-{padded}"\n'})
+    result = SecretsDetector().run(snapshot)
+
+    assert result.status is CheckStatus.PASS
+    assert result.findings == []
+
+
+def test_real_sk_token_is_still_reported(make_snapshot) -> None:
+    snapshot = make_snapshot({"src/config.py": f'KEY = "{SK_TOKEN}"\n'})
+    result = SecretsDetector().run(snapshot)
+
+    assert result.status is CheckStatus.FAIL
+    assert any(
+        finding.rule_id == "secrets.pattern"
+        and "kind:sk" in finding.tags
+        for finding in result.findings
+    )
