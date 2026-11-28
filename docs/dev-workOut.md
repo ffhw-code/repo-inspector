@@ -76,3 +76,28 @@ dev commit：
 【未完成 / 未验证】无范围内未完成项；无 UI，不涉及浏览器。
 【风险 / 需要你决定】无；`paths-70068d29` → `paths-b8bb8da3` 为预期 id 变化。
 【发现但未处理】Starlette/httpx 弃用 warning 来自现有 venv。
+
+## T-007 V1 Step 3 报告页 mock
+
+- 日期：2026-11-27
+- 版本：V1 核心版
+- Baseline commit：`a37a48e`
+- dev commit：`243efdefc0f94dde7d123d0807af12f56adc78b1`
+- 允许文件：`app/main.py`、`app/templates/base.html`、`app/templates/report.html`、`app/templates/partials/_score_card.html`、`app/templates/partials/_risk_list.html`、`app/static/app.css`、`tests/e2e/test_report_page.py`
+
+【结论】完成：`GET /reports/demo` 已按 mock 渲染完整报告页，e2e `4 passed`、全量 `make test` `18 passed`，HTTP 200/200，端口已释放，单个 commit，工作区干净。
+
+【证据】
+- `git log -1 --format=%H`（开工前）→ `a37a48ec73c22ef50763291b17382614a8cdd99b`，退出码 0
+- `git status --short`（开工前/提交后）→ 无输出，退出码 0
+- `.venv/bin/pytest tests/e2e/test_report_page.py -q` → `4 passed, 1 warning in 0.92s`，退出码 0
+- `make test` → `18 passed, 1 warning in 0.73s`，退出码 0
+- `make dev` + curl → `/healthz` 200、`/reports/demo` 200；页面含“主要风险”、四维、49、严重/高风险、六个检测中文名、覆盖率 94%、二进制/超过大小
+- `git diff --check` → 无输出，退出码 0
+- `git show --stat --oneline HEAD` → 7 files changed, 792 insertions(+), 1 deletion(-)
+- `git log -1 --format=%H` → `243efdefc0f94dde7d123d0807af12f56adc78b1`
+
+【改动】`app/main.py`（模板/静态挂载、`/reports/demo`、排序、首页 demo 链接）；新增 `base.html`、`report.html`、`_score_card.html`、`_risk_list.html`、`app.css`、`tests/e2e/test_report_page.py`；commit `243efde`。
+【未完成 / 未验证】未在真实浏览器打开；视觉效果、Tailwind CDN、移动端断点未验证（用户后续已确认）。
+【风险 / 需要你决定】Tailwind CDN 离线时依赖本地 CSS 回退；后续新增 `/reports/{report_id}` 需保持 demo 路由先注册。
+【发现但未处理】Starlette/httpx 弃用 warning 来自现有 venv；停止服务时 `pkill` 首次导致短暂残留，复查后端口释放。
