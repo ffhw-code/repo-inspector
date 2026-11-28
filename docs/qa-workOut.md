@@ -196,3 +196,24 @@ dev commit：
 
 【未验证】未在浏览器打开 HTMX 实际效果；未完整走真实 URL 的 UI/API 链路
 【风险 / 需要你决定】REPORT_NOT_FOUND 不在 DESIGN 1.5；超时竞态；readme_excerpt 原样 JSON；线程无 shutdown；jobs 无上限；无阻塞
+
+## T-013 V1 Step 8 错误处理与安全收口
+
+- 日期：2026-11-28
+- 版本：V1 核心版
+- Baseline commit：`cc2d222`
+- dev commits：`ccd6f97` + `792ad37`
+- 范围核对：`cc2d222..792ad37` 仅 12 个授权文件（8+4）；无模板/schema/config/source/detector/scoring 变更
+
+【结论】PASS
+
+【证据】
+- `ccd6f97` 后专项 58 passed、全量 401 passed；`792ad37` 后专项 61 passed、全量 404 passed
+- 超时晚到报告删除；并发同 report_id 成功报告保留（`REPORT_PRESENT True`）；单任务超时仍删除
+- API/HTML 清空 README 摘要/标题、过滤 README notes；假 `sk-`/用户名不进 JSON/HTML/日志；内存 Report 保留原文
+- 错误态 HTML 200 无轮询；API 状态码；`<script>` 转义；无堆栈；`REPORT_NOT_FOUND` 404
+- `shutdown`/`max_jobs`；QA 实跑 `make dev` curl 404/错误卡片/非法 API；8000 释放
+- 无 skip/xfail；原 401/404 计数保留；`git diff --check` 0
+
+【未验证】未在浏览器打开（无模板改动）；未做真实网络 UI/API 完整链路
+【风险 / 需要你决定】`_succeeded_reports` 只增不减；`_api_report_copy` notes 过滤可能误删；`REPORT_NOT_FOUND` 扩展；`_ensure_report_saved` 异常分支未覆盖；无阻塞

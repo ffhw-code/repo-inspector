@@ -216,6 +216,27 @@ commit：
 - 关联 dev/qa 记录：`docs/dev-workOut.md` T-012、`docs/qa-workOut.md` T-012
 - 已知风险（转 Step 8）：`REPORT_NOT_FOUND` 不在 DESIGN 1.5；超时竞态可能报告已保存但 JobState failed；`readme_excerpt` 原样进 Report/JSON API；ThreadPoolExecutor 无 shutdown；`_jobs` 无上限
 
+## T-013 V1 Step 8 错误处理与安全收口
+
+- 日期：2026-11-28
+- 版本：V1 核心版
+- 目标：错误映射/超时竞态/输出脱敏/资源清理
+- 允许文件：`app/api/routes.py`、`app/core/{jobs,pipeline}.py`、`app/storage/memory.py`、5 个测试文件
+- 验收命令：错误/安全专项；`make test`；`git diff --check`
+- 状态：已验收（用户 2026-11-28 确认）
+- 结果与证据：
+  - `ccd6f97`：8 文件、828 insertions/20 deletions；专项 58 passed，全量 401 passed
+  - `792ad37`：4 文件、182 insertions/12 deletions；并发同 report_id + 标题脱敏；专项 61 passed，全量 404 passed
+  - 超时晚到报告删除；并发同 report_id 时成功报告不再被误删（`_succeeded_reports` + 恢复保存）
+  - API/HTML 输出副本清空 `readme_excerpt`/`readme_headings`，README notes 过滤；假密钥/用户名不进 JSON/HTML/日志
+  - `shutdown` + `atexit`、`max_jobs=200` 终态清理；错误态 HTML 200 无轮询、API 状态码正确、`<script>` 转义
+  - QA 独立复核 PASS；`REPORT_NOT_FOUND` 记录为 DESIGN 1.5 之外的 V1 扩展
+- commit：`ccd6f97` + `792ad37`
+- 决策 / 用户指令：用户确认 Step 8；Step 7 验收通过（用户 2026-11-28 实测 `404 passed`、真实报告 URL、非法 URL 红卡）
+- 过程记录：PM 在 Step 8 未验收时提前起草 `README.md`；用户明确授权删除，已删除，工作区恢复干净；Step 9 尚未开始
+- 关联 dev/qa 记录：`docs/dev-workOut.md` T-013、`docs/qa-workOut.md` T-013
+- 已知风险：`_succeeded_reports` 只增不减；内存 Report 保留 README 原文（输出副本脱敏）；`REPORT_NOT_FOUND` 扩展；`_ensure_report_saved` 异常分支未覆盖
+
 ## 过程纠错
 
 - 2026-11-27：PM 未授权启动 Step 2，创建 `app/core/schemas.py` / `app/core/__init__.py`；用户叫停；已删除并回到 `26ba5e6`。详见 `AI_USAGE.md` 记录 2。

@@ -215,3 +215,25 @@ dev commit：
 【未完成 / 未验证】未在浏览器打开 HTMX 实际轮询/替换；未完整走真实 URL 的 UI/API 链路（e2e fake）。
 【风险 / 需要你决定】REPORT_NOT_FOUND 新码、超时竞态、readme_excerpt 原样 JSON、线程未 shutdown、jobs 无上限。
 【发现但未处理】既有 Starlette/httpx 弃用 warning。
+
+## T-013 V1 Step 8 错误处理与安全收口
+
+- 日期：2026-11-28
+- 版本：V1 核心版
+- Baseline commit：`cc2d222`
+- dev commits：`ccd6f97`（错误/安全收口）+ `792ad37`（并发清理/标题脱敏）
+- 允许文件：`app/api/routes.py`、`app/core/{jobs,pipeline}.py`、`app/storage/memory.py`、5 个测试文件
+
+【结论】完成：错误映射、超时竞态、输出脱敏、线程/任务清理落地；专项 61 passed，全量 404 passed。
+
+【证据】
+- `ccd6f97`：8 files changed, 828 insertions(+), 20 deletions(-)；专项 58 passed、全量 401 passed
+- `792ad37`：4 files changed, 182 insertions(+), 12 deletions(-)；专项 61 passed、全量 404 passed
+- 超时晚到报告删除；并发同 report_id 成功报告保留；API/HTML 清空 README 摘要/标题；日志只含 repo/sha/phase/ms/job/code
+- 错误态 HTML 200 无 hx-get/hx-trigger；API 状态码正确；`<script>` 转义；无堆栈
+- `shutdown` + atexit；`max_jobs=200`；`git diff --check` 0；提交后 status 空
+
+【改动】`routes.py`、`jobs.py`、`pipeline.py`、`memory.py`、`test_error_states.py`、`test_jobs.py`、`test_security_output.py`、`test_storage.py`；commit `ccd6f97` + `792ad37`。
+【未完成 / 未验证】未在浏览器打开（无模板改动）；未做真实网络端到端。
+【风险 / 需要你决定】`_succeeded_reports` 只增不减；内存 Report 保留原文；`REPORT_NOT_FOUND` 扩展；`_ensure_report_saved` 异常分支未覆盖。
+【发现但未处理】既有 Starlette/httpx 弃用 warning。
