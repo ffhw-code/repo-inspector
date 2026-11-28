@@ -12,13 +12,13 @@
 ## 2. 验证方法
 
 - `make install`：成功创建 `.venv` 并安装锁定依赖。
-- `make test`：T-009 时 `149 passed`，退出码 0（2 健康 + 12 契约 + 4 报告页 + 130 获取/安全测试 + 1 防御分支回归）。
+- `make test`：V1 收尾 `405 passed`，退出码 0（契约 + tarball/炸弹 + 六检测器 + 评分 + 任务/API + HTMX + 错误/脱敏）。
 - `make dev` + `curl http://127.0.0.1:8000/healthz`：HTTP 200，`{"status":"ok","version":"1.0.0"}`。
 - `/reports/demo`：HTTP 200，13,534B HTML；用户已在浏览器确认分数卡、四维条、风险列表、Tailwind CDN、移动端断点正常。
+- 真实 API 闭环：`POST /api/analyze` → `octocat/Hello-World` → job succeeded → report `49ceb119…`，sha `7fd1a60b…`，54/C，6 checks/9 findings；API 的 README 摘要/标题为空，报告页含“新分析/仓库主页”。
 - CPython 3.13 `tarfile.py` 源码核对：`_proc_gnulong` / `_proc_pax` 的 `read(self._block(self.size))` 路径。
-- 真实 GitHub tarball 冒烟：`octocat/Hello-World` → sha `7fd1a60b01f91b314f59955a4e4d4e80d8edf11d`，1 个文本文件，coverage `1/1/1.0`。
 - 用户逐条 review 需求/设计/规则；发现的问题见下方记录。
-- **未验证**：大仓库压力测试、V1 检测器/评分/任务 API（尚未实现）。
+- **未验证**：大仓库压力测试、V1.2 AI/线上部署（未实现）。
 
 ## 3. AI 纠错记录（真实发生）
 
@@ -75,7 +75,8 @@
 
 ## 4. 未验证 / 待补
 
-- V1 检测器/评分/任务 API（尚未实现）。
 - 大仓库压力测试（接近 80MB tarball / 200MB 解压）。
+- V1.1 持久化/平台切换/历史，V1.2 DeepSeek AI 与线上部署（未实现）。
 - `total_raw` 分支为防御性测试（fake tar），真实 tarfile 不产生“超过声明大小”的行为。
+- 浏览器截图/演示录屏尚未整理进仓库。
 - 后续开发中新发生的 AI 纠错记录。
