@@ -109,10 +109,7 @@ def test_api_and_html_do_not_expose_readme_secret_or_user_path(
 
         assert payload["repo_context"]["readme_excerpt"] == ""
         assert payload["repo_context"]["readme_path"] == "README.md"
-        assert payload["repo_context"]["readme_headings"] == [
-            "Demo",
-            "Setup",
-        ]
+        assert payload["repo_context"]["readme_headings"] == []
         assert any(
             item["path"] == "requirements.txt"
             for item in payload["repo_context"]["manifests_summary"]
@@ -131,6 +128,54 @@ def test_api_and_html_do_not_expose_readme_secret_or_user_path(
         assert stored is not None
         assert _SECRET in stored.repo_context.readme_excerpt
         assert _USER_PATH in stored.repo_context.readme_excerpt
+        assert stored.repo_context.readme_headings == ["Demo", "Setup"]
+    finally:
+        runner.shutdown(wait=True)
+
+
+def test_api_and_html_do_not_expose_readme_headings_with_secrets(
+    monkeypatch, make_snapshot
+) -> None:
+    snapshot = make_snapshot(
+        {
+            "README.md": (
+                f"# {_SECRET}\n\n"
+                f"## {_USER_PATH}\n\n"
+                "Body\n"
+            ),
+            "requirements.txt": "requests==2.31.0\n",
+            "app.py": "print('hello')\n",
+        }
+    )
+    runner, repository, report_id = _run_snapshot_job(
+        monkeypatch, snapshot
+    )
+    try:
+        api_response = client.get(f"/api/reports/{report_id}")
+        assert api_response.status_code == 200
+        payload = api_response.json()
+
+        assert payload["repo_context"]["readme_excerpt"] == ""
+        assert payload["repo_context"]["readme_headings"] == []
+        assert payload["repo_context"]["readme_path"] == "README.md"
+        assert any(
+            item["path"] == "requirements.txt"
+            for item in payload["repo_context"]["manifests_summary"]
+        )
+        assert _SECRET not in api_response.text
+        assert _USER_PATH not in api_response.text
+
+        html_response = client.get(f"/reports/{report_id}")
+        assert html_response.status_code == 200
+        assert _SECRET not in html_response.text
+        assert _USER_PATH not in html_response.text
+
+        stored = repository.get(report_id)
+        assert stored is not None
+        assert stored.repo_context.readme_headings == [
+            _SECRET,
+            _USER_PATH,
+        ]
     finally:
         runner.shutdown(wait=True)
 

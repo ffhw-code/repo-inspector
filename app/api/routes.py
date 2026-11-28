@@ -10,7 +10,7 @@ from fastapi.templating import Jinja2Templates
 from app.config import ANALYZER_VERSION
 from app.core.errors import RepoError
 from app.core.jobs import JobRunner
-from app.core.schemas import Finding, JobError, Report, Severity
+from app.core.schemas import CheckId, Finding, JobError, Report, Severity
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 TEMPLATES_DIR = BASE_DIR / "templates"
@@ -158,11 +158,28 @@ def _report_repository():
 
 
 def _api_report_copy(report: Report) -> Report:
-    """Return a JSON-safe copy without raw README content."""
+    """Return an output-safe copy without raw README content."""
+    raw_headings = [
+        heading for heading in report.repo_context.readme_headings if heading
+    ]
     safe = report.model_copy(deep=True)
     safe.repo_context = safe.repo_context.model_copy(
-        update={"readme_excerpt": ""}
+        update={
+            "readme_excerpt": "",
+            "readme_headings": [],
+        }
     )
+    if raw_headings:
+        for check in safe.checks:
+            if check.check_id is not CheckId.README:
+                continue
+            # README notes include raw heading lines, which may contain
+            # URLs, local paths, or secrets.
+            check.notes = [
+                note
+                for note in check.notes
+                if not any(heading in note for heading in raw_headings)
+            ]
     return safe
 
 
@@ -265,7 +282,7 @@ def report_page(request: Request, report_id: str) -> Response:
                 _REPORT_NOT_FOUND,
                 status_code=404,
             )
-        return _render_report(request, report)
+        return _render_report(request, _api_report_copy(report))
     except Exception:
         return _error_response(
             request,

@@ -62,6 +62,18 @@ def _wait_for_terminal(runner: JobRunner, job_id: str, timeout: float = 2.0):
     pytest.fail(f"job {job_id} did not finish in {timeout}s")
 
 
+def _wait_for_worker_cleanup(
+    runner: JobRunner, job_id: str, timeout: float = 1.0
+) -> None:
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        with runner._lock:
+            if job_id not in runner._timers:
+                return
+        time.sleep(0.005)
+    pytest.fail(f"job {job_id} worker did not clean up in {timeout}s")
+
+
 def test_submit_runs_analyze_and_marks_success(monkeypatch) -> None:
     observed = {}
     phases: list[tuple[str, float]] = []
@@ -265,6 +277,85 @@ def test_successful_pipeline_keeps_its_report() -> None:
 
         assert state.status == "succeeded"
         assert state.report_id == report.report_id
+        assert repository.get(report.report_id) is not None
+    finally:
+        runner.shutdown(wait=True)
+
+
+def test_success_restores_report_if_it_was_deleted() -> None:
+    repository = MemoryReportRepository()
+    report = _report("restored-report")
+
+    def pipeline(url, *, source=None, repository=None, on_phase=None):
+        # Simulate the report having been deleted before this job registered
+        # as the successful owner.
+        repository.delete(report.report_id)
+        return report
+
+    runner = JobRunner(
+        source=object(),
+        repository=repository,
+        max_workers=1,
+        pipeline_fn=pipeline,
+    )
+    try:
+        job_id = runner.submit(_URL, TargetPlatform.LINUX_CI)
+        state = _wait_for_terminal(runner, job_id)
+
+        assert state.status == "succeeded"
+        assert state.report_id == report.report_id
+        assert repository.get(report.report_id) is not None
+    finally:
+        runner.shutdown(wait=True)
+
+
+def test_successful_report_survives_late_timeout_with_same_report_id() -> None:
+    repository = MemoryReportRepository()
+    report = _report("shared-report")
+    call_lock = threading.Lock()
+    first_done = threading.Event()
+    late_saved = threading.Event()
+    calls = 0
+
+    def pipeline(url, *, source=None, repository=None, on_phase=None):
+        nonlocal calls
+        with call_lock:
+            call_number = calls
+            calls += 1
+        if call_number == 0:
+            repository.save(report)
+            first_done.set()
+            return report
+        time.sleep(0.15)
+        repository.save(report)
+        late_saved.set()
+        return report
+
+    runner = JobRunner(
+        source=object(),
+        repository=repository,
+        max_workers=2,
+        analysis_timeout=0.05,
+        pipeline_fn=pipeline,
+    )
+    try:
+        first = runner.submit(_URL, TargetPlatform.LINUX_CI)
+        assert first_done.wait(1.0)
+        assert _wait_for_terminal(runner, first).status == "succeeded"
+
+        second = runner.submit(_URL, TargetPlatform.LINUX_CI)
+        assert _wait_for_terminal(runner, second).status == "failed"
+        assert late_saved.wait(1.0)
+        _wait_for_worker_cleanup(runner, second)
+
+        first_state = runner.get(first)
+        second_state = runner.get(second)
+        assert first_state is not None
+        assert first_state.status == "succeeded"
+        assert second_state is not None
+        assert second_state.status == "failed"
+        assert second_state.error is not None
+        assert second_state.error.code == "ANALYSIS_TIMEOUT"
         assert repository.get(report.report_id) is not None
     finally:
         runner.shutdown(wait=True)

@@ -80,6 +80,7 @@ class JobRunner:
         )
         self._jobs: dict[str, JobState] = {}
         self._timers: dict[str, threading.Timer] = {}
+        self._succeeded_reports: set[str] = set()
         self._lock = threading.Lock()
         self._analysis_timeout = float(analysis_timeout)
         self._max_jobs = max(1, int(max_jobs))
@@ -204,6 +205,7 @@ class JobRunner:
                     "error": None,
                 },
             )
+            self._succeeded_reports.add(report_id)
             return True
 
     def _on_timeout(self, job_id: str) -> None:
@@ -221,13 +223,27 @@ class JobRunner:
         report_id = getattr(report, "report_id", None)
         if not report_id:
             return
-        delete = getattr(self.repository, "delete", None)
-        if delete is None:
+        with self._lock:
+            if report_id in self._succeeded_reports:
+                return
+            delete = getattr(self.repository, "delete", None)
+            if delete is None:
+                return
+            try:
+                delete(report_id)
+            except Exception:
+                logger.info("job report cleanup failed")
+
+    def _ensure_report_saved(self, report) -> None:
+        """Restore a report deleted just before this job won the race."""
+        report_id = getattr(report, "report_id", None)
+        if not report_id:
             return
         try:
-            delete(report_id)
+            if self.repository.get(report_id) is None:
+                self.repository.save(report)
         except Exception:
-            logger.info("job report cleanup failed")
+            logger.info("job report re-save failed")
 
     def _run(self, job_id: str, url: str, platform: TargetPlatform) -> None:
         started = time.monotonic()
@@ -269,6 +285,7 @@ class JobRunner:
             if not self._mark_succeeded(job_id, report.report_id):
                 self._discard_report(report)
             else:
+                self._ensure_report_saved(report)
                 logger.info(
                     "job=%s status=succeeded",
                     job_id,
