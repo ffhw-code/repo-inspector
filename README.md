@@ -97,12 +97,52 @@ V1 限制：
 
 ---
 
-## 4. 更新跟踪四问
+## 4. 更新跟踪设计（V1 现状 + V1.1 计划）
 
-1. **怎么发现更新？** V1 报告记录 `base_commit.sha`、分支与 `analyzed_at`；V1 需重新提交同一 URL 分析，V1.1 计划通过 GitHub HEAD 检查发现变化。
-2. **怎么避免全量重算？** V1 无持久化/增量，每次完整扫描；V1.1 计划按 `(repo, commit, analyzer version)` 持久化并使用缓存。
-3. **报告如何标注 commit？** `Report.base_commit`（sha/short_sha/url）、`analyzed_at`、`analyzer_version`、`policy_version` 均写入报告头与 JSON。
-4. **失败/限流怎么兜底？** 所有错误有明确 `code/message/hint`；GitHub API 可选 `GITHUB_TOKEN`，限流/超时/404/超大文案可操作；V1 不展示旧报告（无持久化），V1.1 持久化后展示 stale 标记。
+### V1 已实现
+
+- 报告记录 `base_commit.sha/short_sha/url`、`repo.default_branch`、`analyzed_at`、`analyzer_version`、`policy_version` 与 `target_platform`，报告页和 JSON 都可核对。
+- 报告只保存在进程内；服务重启即丢失，无历史/导出；同一仓库需要再次分析时，用户从报告页点“新分析”回首页重新提交。
+- V1 **不主动检查 HEAD**，也没有 stale 提示；分析失败/限流只返回明确错误码与提示，不出分。
+- 同一输入、同一分析器版本结果稳定；`report_id` 由 `(owner, name, commit, analyzer_version)` 决定，平台不参与。
+
+### V1.1 更新检查设计（尚未实现）
+
+1. **怎么发现更新**
+   - 调用 `GET /repos/{owner}/{repo}/commits/{default_branch}` 获取最新 SHA（1 次请求）；API 不可用时可用 `git ls-remote` 兜底，不 clone。
+   - 与已保存报告的 `base_commit.sha` 比较：
+     - 相同 → `up_to_date`，直接返回已缓存报告，不重新扫描。
+     - 不同 → `updated`，返回 `old_sha/new_sha`，UI 显示“可重新分析”按钮；是否重扫由用户触发。
+     - 检查失败/限流 → `unknown`，保留旧报告并显示 stale 标记，记录 `last_checked_at`，不把“没检查到”当成“没更新”。
+   - 记录 `last_checked_at`；定时检查/Webhook 属 P2，不在 V1.1。
+
+2. **怎么避免全量重算**
+   - SQLite 按 `(repo, commit, analyzer_version)` 持久化报告；同一 commit + 同一分析器版本直接读缓存。
+   - commit 变化才需要重新获取/扫描；平台切换只重评分，不重新获取/扫描。
+   - 同一 commit、不同分析器版本视为不同 revision（`report_id` 已包含 `ANALYZER_VERSION`）；`policy_version` 单独记录，调参不改历史报告。
+   - 不做 Git 历史/增量 AST 全量重算；增量设计仅作为 P2 文档，不在 V1/V1.1 实现。
+
+3. **报告如何标注 commit**
+   - `Report.base_commit`（sha/short_sha/url）、`analyzed_at`、`analyzer_version`、`policy_version`、`target_platform`、`coverage` 同时进入报告头与 JSON。
+   - 报告按 commit 不可变保存；重新分析产生新的报告记录，不覆盖旧 commit 的历史。
+   - `report_id` 不含平台：同一份报告可按平台重评分，而不是复制报告。
+
+4. **失败/限流怎么兜底**
+   - 更新检查失败返回 `unknown` + `error` + `last_checked_at`，保留旧报告并显示 stale banner，而不是清空或谎报“最新”。
+   - GitHub 限流建议配置 `GITHUB_TOKEN`；错误提示包含可操作建议；检查失败不阻塞查看旧报告。
+   - 分析本身失败不出分，只显示错误码/文案，避免把“没扫到”当成“没问题”。
+
+### 计划中的检查结果形状
+
+```json
+{"status": "up_to_date", "report_id": "..."}
+{"status": "updated", "old_sha": "...", "new_sha": "..."}
+{"status": "unknown", "error": {"code": "RATE_LIMITED"}, "last_checked_at": "..."}
+```
+
+V1.1 测试计划：mock GitHub API 的相同/不同/403 三种结果；UI 验证 up-to-date/updated/stale banner；持久化后重启仍能 `get`。
+
+> 上述 V1.1 更新检查/持久化/历史页/导出均**未在 V1 实现**；V1 交付以当前报告 + “新分析”重新提交为准。
 
 ---
 
