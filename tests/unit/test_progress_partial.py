@@ -195,7 +195,8 @@ def test_index_uses_htmx_html_endpoint() -> None:
     text = response.text
     assert 'hx-post="/analyze"' in text
     assert 'hx-target="#job-progress"' in text
-    assert 'hx-swap="innerHTML"' in text
+    assert 'hx-swap="outerHTML"' in text
+    assert 'id="job-progress"' in text
     assert "Linux/CI" in text
     assert "/reports/demo" in text
     assert "/api/" not in text
