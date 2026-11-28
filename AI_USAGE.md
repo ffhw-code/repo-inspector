@@ -12,7 +12,7 @@
 ## 2. 验证方法
 
 - `make install`：成功创建 `.venv` 并安装锁定依赖。
-- `make test`：T-008 时 `148 passed`，退出码 0（2 健康 + 12 契约 + 4 报告页 + 130 获取/安全测试）。
+- `make test`：T-009 时 `149 passed`，退出码 0（2 健康 + 12 契约 + 4 报告页 + 130 获取/安全测试 + 1 防御分支回归）。
 - `make dev` + `curl http://127.0.0.1:8000/healthz`：HTTP 200，`{"status":"ok","version":"1.0.0"}`。
 - `/reports/demo`：HTTP 200，13,534B HTML；用户已在浏览器确认分数卡、四维条、风险列表、Tailwind CDN、移动端断点正常。
 - CPython 3.13 `tarfile.py` 源码核对：`_proc_gnulong` / `_proc_pax` 的 `read(self._block(self.size))` 路径。
@@ -75,6 +75,7 @@
 
 ## 4. 未验证 / 待补
 
-- 真实仓库冒烟（V1 检测器实现后）。
-- 浏览器 UI/截图（Step 3 后）。
+- V1 检测器/评分/任务 API（尚未实现）。
+- 大仓库压力测试（接近 80MB tarball / 200MB 解压）。
+- `total_raw` 分支为防御性测试（fake tar），真实 tarfile 不产生“超过声明大小”的行为。
 - 后续开发中新发生的 AI 纠错记录。
