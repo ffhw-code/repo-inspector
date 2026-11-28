@@ -198,6 +198,24 @@ commit：
 - 关联 dev/qa 记录：`docs/dev-workOut.md` T-011、`docs/qa-workOut.md` T-011
 - 已知风险：`Deduction.points` 保留每条原始扣分，封顶只作用维度汇总；旧路径测试因需求变更替换（82→91）；未接 pipeline/UI
 
+## T-012 V1 Step 7 任务、API、报告组装
+
+- 日期：2026-11-28
+- 版本：V1 核心版
+- 目标：URL → 进度 → 报告页；JobRunner/pipeline/内存仓库/HTML+JSON 路由/HTMX
+- 允许文件：`app/core/{jobs,pipeline}.py`、`app/api/`、`app/storage/`、`app/main.py`、`base/index/_progress`、`app.js`、6 个测试文件
+- 验收命令：pipeline/jobs/storage/progress/e2e 专项；`make test`；`make dev` curl；真实 pipeline 冒烟
+- 状态：已验收（用户 2026-11-28 以“继续”确认推进）
+- 结果与证据：
+  - `a638dc3`：18 文件、2163 insertions；专项 27 passed，全量 370 passed
+  - `2f8283d`：2 文件、3 insertions/2 deletions；首页 `hx-swap` 从 innerHTML 修正为 outerHTML，避免重复 id
+  - QA PASS：`/healthz` 200、`/` 200（无 `/api/`）、demo 200、不存在任务 200 错误卡片无轮询、非法 API 400 JSON；8000 释放
+  - 真实 pipeline：`octocat/Hello-World` → sha `7fd1a60b…`、6 checks、9 findings、54/C、报告保存
+- commit：`a638dc3` + `2f8283d`
+- 决策 / 用户指令：用户要求“继续”；HTMX 失败停止轮询/成功 HX-Redirect 为硬门禁
+- 关联 dev/qa 记录：`docs/dev-workOut.md` T-012、`docs/qa-workOut.md` T-012
+- 已知风险（转 Step 8）：`REPORT_NOT_FOUND` 不在 DESIGN 1.5；超时竞态可能报告已保存但 JobState failed；`readme_excerpt` 原样进 Report/JSON API；ThreadPoolExecutor 无 shutdown；`_jobs` 无上限
+
 ## 过程纠错
 
 - 2026-11-27：PM 未授权启动 Step 2，创建 `app/core/schemas.py` / `app/core/__init__.py`；用户叫停；已删除并回到 `26ba5e6`。详见 `AI_USAGE.md` 记录 2。

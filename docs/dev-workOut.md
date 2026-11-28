@@ -192,3 +192,26 @@ dev commit：
 【未完成 / 未验证】未接 pipeline/UI；未做真实仓库端到端。
 【风险 / 需要你决定】`Deduction.points` 保留原始扣分；旧路径测试因需求变更替换（82→91）；无阻塞。
 【发现但未处理】既有 Starlette/httpx 弃用 warning。
+
+## T-012 V1 Step 7 任务、API、报告组装
+
+- 日期：2026-11-28
+- 版本：V1 核心版
+- Baseline commit：`2ae114a`
+- dev commits：`a638dc3`（实现）+ `2f8283d`（HTMX outerHTML 修复）
+- 允许文件：`app/core/{jobs,pipeline}.py`、`app/api/`、`app/storage/`、`app/main.py`、`base/index/_progress`、`app.js`、6 个测试文件
+
+【结论】完成：URL→进度→报告页闭环；专项 27 passed、全量 370 passed；真实 pipeline 冒烟通过。
+
+【证据】
+- `a638dc3`：18 files changed, 2163 insertions(+), 58 deletions(-)
+- `2f8283d`：2 files changed, 3 insertions(+), 2 deletions(-)
+- 专项：`27 passed`；全量：`370 passed, 1 warning`
+- `make dev` curl：healthz 200、`/` 200、demo 200、partial not_found 200 无轮询、API invalid 400 JSON；8000 释放
+- 真实 pipeline：octocat/Hello-World、sha 7fd1a60b…、6 checks/9 findings、54/C、SAVED True
+- `git diff --check` 0；提交后 status 空
+
+【改动】pipeline/jobs/storage/routes/main/templates/app.js + 测试；commit `a638dc3` + `2f8283d`。
+【未完成 / 未验证】未在浏览器打开 HTMX 实际轮询/替换；未完整走真实 URL 的 UI/API 链路（e2e fake）。
+【风险 / 需要你决定】REPORT_NOT_FOUND 新码、超时竞态、readme_excerpt 原样 JSON、线程未 shutdown、jobs 无上限。
+【发现但未处理】既有 Starlette/httpx 弃用 warning。

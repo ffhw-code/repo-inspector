@@ -176,3 +176,23 @@ dev commit：
 
 【未验证】未接 pipeline/UI；未做真实仓库端到端；baseline 旧 336 未单独执行
 【风险 / 需要你决定】`Deduction.points` 保留原始扣分；旧测试替换口径；无阻塞
+
+## T-012 V1 Step 7 任务、API、报告组装
+
+- 日期：2026-11-28
+- 版本：V1 核心版
+- Baseline commit：`2ae114a`
+- dev commits：`a638dc3` + `2f8283d`
+- 范围核对：`2ae114a..2f8283d` 仅 18 个允许文件（A/M）；无多出
+
+【结论】PASS
+
+【证据】
+- 专项 27 passed；全量 370 passed；原 343 测试保留；无 skip/xfail
+- `make dev` 实测：`/healthz` 200、`/` 200（hx-post/hx-target/hx-swap=outerHTML、无 `/api/`）、demo 200、不存在任务 200 无 hx-get/hx-trigger、API 非法 URL 400 JSON；8000 释放
+- 真实 pipeline：octocat/Hello-World、sha 7fd1a60b…、6 checks/9 findings、54/C、报告保存
+- 模板无 `|safe`；app.js 无 innerHTML；失败碎片无轮询；成功 HX-Redirect
+- `git status` 空、`git diff --check` 0；dev 声称的统计/测试/commit 复现
+
+【未验证】未在浏览器打开 HTMX 实际效果；未完整走真实 URL 的 UI/API 链路
+【风险 / 需要你决定】REPORT_NOT_FOUND 不在 DESIGN 1.5；超时竞态；readme_excerpt 原样 JSON；线程无 shutdown；jobs 无上限；无阻塞
