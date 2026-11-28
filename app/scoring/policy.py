@@ -64,7 +64,7 @@ class LinuxCiScoringPolicy:
         for finding in findings:
             effect = resolve_rule(finding)
             if effect is None:
-                scored_findings.append(finding.model_copy())
+                scored_findings.append(finding.model_copy(deep=True))
                 continue
 
             update: dict = {
@@ -73,7 +73,9 @@ class LinuxCiScoringPolicy:
             }
             if effect.rationale is not None:
                 update["rationale"] = effect.rationale
-            scored_findings.append(finding.model_copy(update=update))
+            scored_findings.append(
+                finding.model_copy(deep=True, update=update)
+            )
 
             deductions.append(
                 Deduction(

@@ -60,6 +60,9 @@ _PEM_HEADERS = (
     "-----BEGIN PGP PRIVATE KEY-----",
 )
 _ENV_FILES = frozenset({".env", ".env.local", ".env.production"})
+_TEMPLATE_FILES = frozenset(
+    {".env.example", ".env.sample", ".env.template"}
+)
 _LOCK_FILES = frozenset(
     {
         "package-lock.json",
@@ -186,6 +189,10 @@ def _scan_line(line: str) -> list[tuple[str, str]]:
 
 def _is_env_file(path: str) -> bool:
     return PurePosixPath(path).name.lower() in _ENV_FILES
+
+
+def _is_template_file(path: str) -> bool:
+    return PurePosixPath(path).name.lower() in _TEMPLATE_FILES
 
 
 def _skip_file(path: str) -> bool:
@@ -329,11 +336,18 @@ class SecretsDetector:
                             "masked": masked,
                             "locations": [],
                             "location_total": 0,
+                            "primary": (entry.path, line_number),
                             "context": entry.context,
                         }
                         records[key] = record
                     location = (entry.path, line_number)
                     record["location_total"] += 1
+                    if (
+                        _is_template_file(record["primary"][0])
+                        and not _is_template_file(entry.path)
+                    ):
+                        record["primary"] = (entry.path, line_number)
+                        record["context"] = entry.context
                     if (
                         location not in record["locations"]
                         and len(record["locations"]) < 5
@@ -344,7 +358,7 @@ class SecretsDetector:
 
         for (kind, _), record in records.items():
             locations = record["locations"]
-            first_file, first_line = locations[0]
+            primary_file, primary_line = record["primary"]
             evidence = record["masked"]
             if record["location_total"] > 1:
                 shown = ", ".join(
@@ -360,8 +374,8 @@ class SecretsDetector:
                     _KIND_TITLES[kind],
                     rationale="仓库文本中出现高置信度凭据特征，可能已泄露。",
                     recommendation="移除并轮换凭据，改用环境变量或密钥管理服务。",
-                    file=first_file,
-                    line=first_line,
+                    file=primary_file,
+                    line=primary_line,
                     evidence=evidence,
                     confidence=Confidence.HIGH,
                     context=record["context"],

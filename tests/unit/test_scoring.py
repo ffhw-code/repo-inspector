@@ -581,15 +581,49 @@ def test_path_caps_are_per_context(
         assert deduction.points == expected_points
 
 
-def test_path_caps_are_independent_between_contexts() -> None:
-    findings = path_findings(FileContext.DOCS, 4) + path_findings(
+def test_low_risk_path_contexts_share_one_cap() -> None:
+    docs_and_test = path_findings(FileContext.DOCS, 4) + path_findings(
         FileContext.TEST, 4
     )
-    scores = POLICY.score(findings, TargetPlatform.LINUX_CI).scores
+    scores = POLICY.score(docs_and_test, TargetPlatform.LINUX_CI).scores
 
-    # docs: 4 * 3 = 12, capped at 9; test: 4 * 3 = 12, capped at 9.
-    assert scores.dimensions.portability == 82
+    # docs + test: 8 * 3 = 24 raw points, one shared cap at 9.
+    assert scores.dimensions.portability == 91
     assert len(scores.deductions) == 8
+
+    all_low = (
+        path_findings(FileContext.DOCS, 4)
+        + path_findings(FileContext.TEST, 4)
+        + path_findings(FileContext.CI, 4)
+        + path_findings(FileContext.BUILD, 4)
+    )
+    mixed_scores = POLICY.score(all_low, TargetPlatform.LINUX_CI).scores
+
+    # docs + test + ci + build: 16 * 3 = 48 raw points, cap still 9.
+    assert mixed_scores.dimensions.portability == 91
+    assert len(mixed_scores.deductions) == 16
+
+
+def test_source_config_unknown_path_caps_stay_independent() -> None:
+    source_and_config = path_findings(
+        FileContext.SOURCE, 4
+    ) + path_findings(FileContext.CONFIG, 4)
+    scores = POLICY.score(
+        source_and_config, TargetPlatform.LINUX_CI
+    ).scores
+
+    # source: 4 * 15 = 60, capped at 45; config: 4 * 10 = 40, capped at 30.
+    assert scores.dimensions.portability == 25
+
+    config_and_unknown = path_findings(
+        FileContext.CONFIG, 4
+    ) + path_findings(FileContext.UNKNOWN, 4)
+    unknown_scores = POLICY.score(
+        config_and_unknown, TargetPlatform.LINUX_CI
+    ).scores
+
+    # config capped at 30; unknown capped at 30; the caps are separate.
+    assert unknown_scores.dimensions.portability == 40
 
 
 @pytest.mark.parametrize(
@@ -649,6 +683,60 @@ def test_env_example_fake_sk_is_downgraded_end_to_end(
     assert scored.severity is Severity.MEDIUM
     assert scored.deduction == 10
     assert scored.rationale == ENV_EXAMPLE_MESSAGE
+    assert result.scores.capped is False
+    assert result.scores.dimensions.security == 90
+
+
+def test_template_and_source_same_token_scores_critical(
+    make_snapshot,
+) -> None:
+    snapshot = make_snapshot(
+        {
+            ".env.example": f'OPENAI_API_KEY="{SK_TOKEN}"\n',
+            "src/config.py": f'OPENAI_API_KEY="{SK_TOKEN}"\n',
+        }
+    )
+    check = SecretsDetector().run(snapshot)
+    patterns = [
+        finding
+        for finding in check.findings
+        if finding.rule_id == "secrets.pattern"
+    ]
+    assert len(patterns) == 1
+    assert patterns[0].file == "src/config.py"
+
+    result = POLICY.score(check.findings, TargetPlatform.LINUX_CI)
+    assert len(result.findings) == 1
+    scored = result.findings[0]
+    assert scored.severity is Severity.CRITICAL
+    assert scored.deduction == 80
+    assert result.scores.capped is True
+    assert result.scores.total == 49
+
+
+def test_two_template_files_same_token_stays_downgraded(
+    make_snapshot,
+) -> None:
+    snapshot = make_snapshot(
+        {
+            ".env.example": f'OPENAI_API_KEY="{SK_TOKEN}"\n',
+            ".env.sample": f'OPENAI_API_KEY="{SK_TOKEN}"\n',
+        }
+    )
+    check = SecretsDetector().run(snapshot)
+    patterns = [
+        finding
+        for finding in check.findings
+        if finding.rule_id == "secrets.pattern"
+    ]
+    assert len(patterns) == 1
+    assert patterns[0].file == ".env.example"
+
+    result = POLICY.score(check.findings, TargetPlatform.LINUX_CI)
+    assert len(result.findings) == 1
+    scored = result.findings[0]
+    assert scored.severity is Severity.MEDIUM
+    assert scored.deduction == 10
     assert result.scores.capped is False
     assert result.scores.dimensions.security == 90
 
@@ -716,6 +804,34 @@ def test_downgrade_only_applies_to_secrets_pattern() -> None:
     assert scored.deduction == 80
     assert scores.capped is True
     assert scores.total == 49
+
+
+def test_scored_findings_are_deep_copies() -> None:
+    finding = fact(
+        "readme.missing",
+        tags=("readme", "missing"),
+        file="README.md",
+    )
+    result = POLICY.score([finding], TargetPlatform.LINUX_CI)
+    scored = result.findings[0]
+
+    assert scored.tags is not finding.tags
+    scored.tags.append("mutated")
+    assert finding.tags == ["readme", "missing"]
+
+
+def test_unknown_rule_copy_is_deep() -> None:
+    finding = fact(
+        "mystery.rule",
+        tags=("mystery",),
+        check_id=CheckId.README,
+    )
+    result = POLICY.score([finding], TargetPlatform.LINUX_CI)
+    scored = result.findings[0]
+
+    assert scored.tags is not finding.tags
+    scored.tags.append("mutated")
+    assert finding.tags == ["mystery"]
 
 
 def test_original_findings_are_not_mutated() -> None:

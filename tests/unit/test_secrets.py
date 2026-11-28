@@ -222,3 +222,52 @@ def test_real_sk_token_is_still_reported(make_snapshot) -> None:
         and "kind:sk" in finding.tags
         for finding in result.findings
     )
+
+
+def test_template_then_source_promotes_source_as_primary(
+    make_snapshot,
+) -> None:
+    snapshot = make_snapshot(
+        {
+            ".env.example": f'OPENAI_API_KEY="{SK_TOKEN}"\n',
+            "src/config.py": f'OPENAI_API_KEY="{SK_TOKEN}"\n',
+        }
+    )
+    result = SecretsDetector().run(snapshot)
+
+    patterns = [
+        finding
+        for finding in result.findings
+        if finding.rule_id == "secrets.pattern"
+    ]
+    assert len(patterns) == 1
+    finding = patterns[0]
+    assert finding.file == "src/config.py"
+    assert finding.context.value == "source"
+    evidence = finding.evidence_masked or ""
+    assert ".env.example:1" in evidence
+    assert "src/config.py:1" in evidence
+
+
+def test_two_template_files_keep_first_template_primary(
+    make_snapshot,
+) -> None:
+    snapshot = make_snapshot(
+        {
+            ".env.example": f'OPENAI_API_KEY="{SK_TOKEN}"\n',
+            ".env.sample": f'OPENAI_API_KEY="{SK_TOKEN}"\n',
+        }
+    )
+    result = SecretsDetector().run(snapshot)
+
+    patterns = [
+        finding
+        for finding in result.findings
+        if finding.rule_id == "secrets.pattern"
+    ]
+    assert len(patterns) == 1
+    finding = patterns[0]
+    assert finding.file == ".env.example"
+    evidence = finding.evidence_masked or ""
+    assert ".env.example:1" in evidence
+    assert ".env.sample:1" in evidence

@@ -79,6 +79,14 @@ _README_SECTION_EFFECTS = {
     "examples": (Severity.LOW, 5, "README 缺少示例或截图。"),
 }
 
+_LOW_PATH_CONTEXTS = frozenset(
+    {
+        FileContext.DOCS,
+        FileContext.TEST,
+        FileContext.CI,
+        FileContext.BUILD,
+    }
+)
 _SECRET_CRITICAL_KINDS = frozenset(
     {"private_key", "akid", "sk", "bearer"}
 )
@@ -124,12 +132,16 @@ def _paths_effect(finding: Finding) -> RuleEffect:
     severity, points, cap, reason = _PATH_EFFECTS.get(
         finding.context, _PATH_EFFECTS[FileContext.UNKNOWN]
     )
+    if finding.context in _LOW_PATH_CONTEXTS:
+        cap_key = "paths:low"
+    else:
+        cap_key = f"paths:{finding.context.value}"
     return RuleEffect(
         Dimension.PORTABILITY,
         severity,
         points,
         reason,
-        cap_key=f"paths:{finding.context.value}",
+        cap_key=cap_key,
         cap=cap,
     )
 
