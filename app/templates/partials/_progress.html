@@ -1,0 +1,63 @@
+{% set view_state = job.status if job else "not_found" %}
+{% set phase_labels = {
+  "validating": "校验地址",
+  "fetching": "获取仓库",
+  "scanning": "扫描文件",
+  "scoring": "计算评分",
+  "done": "完成"
+} %}
+<div
+  id="job-progress"
+  {% if view_state == "queued" or view_state == "running" %}
+  hx-get="/partials/jobs/{{ job.job_id }}"
+  hx-trigger="every 1s"
+  hx-swap="outerHTML"
+  {% endif %}
+>
+  {% if view_state == "queued" or view_state == "running" %}
+  <div class="card">
+    <h2>正在分析仓库</h2>
+    <p>当前阶段：{{ phase_labels.get(job.phase, job.phase) }}</p>
+    <progress value="{{ job.progress }}" max="100" style="width: 100%; height: 0.8rem;"></progress>
+    <p class="muted">{{ job.progress | round(0) | int }}%（每 1 秒更新）</p>
+  </div>
+  {% elif view_state == "succeeded" %}
+  <div class="card">
+    <h2>分析完成</h2>
+    {% if job.report_id %}
+    <p><a class="button" href="/reports/{{ job.report_id }}">查看报告</a></p>
+    {% else %}
+    <p class="muted">报告正在准备中，请稍后重试。</p>
+    <p><a href="/">返回首页</a></p>
+    {% endif %}
+  </div>
+  {% else %}
+  {% set shown_error = job.error if job and job.error else error %}
+  {% set code = shown_error.code if shown_error else "INTERNAL_ERROR" %}
+  {% set message = shown_error.message if shown_error else "分析过程中发生未预期错误" %}
+  {% set hint = shown_error.hint if shown_error else "请稍后重试或反馈问题" %}
+  <div
+    class="card analysis-error"
+    role="alert"
+    style="color: #991b1b; background: #fee2e2; border-color: #fecaca;"
+  >
+    <h2>
+      {% if code == "JOB_NOT_FOUND" %}任务不存在
+      {% elif code == "REPORT_NOT_FOUND" %}报告不存在
+      {% elif code == "ANALYSIS_TIMEOUT" %}分析超时
+      {% else %}分析失败
+      {% endif %}
+    </h2>
+    <p><strong>错误码：</strong><code>{{ code }}</code></p>
+    <p><strong>说明：</strong>{{ message }}</p>
+    {% if hint %}
+    <p><strong>建议：</strong>{{ hint }}</p>
+    {% endif %}
+    <p>
+      <a href="/">返回首页</a>
+      ·
+      <a href="/">重试</a>
+    </p>
+  </div>
+  {% endif %}
+</div>

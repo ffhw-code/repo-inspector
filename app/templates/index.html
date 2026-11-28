@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+
+{% block title %}仓库体检 · repo-inspector{% endblock %}
+
+{% block content %}
+<section class="card">
+  <h1>GitHub 仓库接入体检</h1>
+  <p class="muted">
+    输入公开 GitHub 仓库地址，检查 README、依赖、启动脚本、路径与密钥等接入风险。
+    静态扫描，不执行仓库代码。
+  </p>
+
+  <form
+    action="/analyze"
+    method="post"
+    hx-post="/analyze"
+    hx-target="#job-progress"
+    hx-swap="innerHTML"
+  >
+    <p>
+      <label for="repo-url"><strong>仓库地址</strong></label><br>
+      <input
+        id="repo-url"
+        name="url"
+        type="url"
+        required
+        maxlength="200"
+        placeholder="https://github.com/owner/repo"
+        style="width: 100%; max-width: 42rem; padding: 0.55rem 0.7rem; border: 1px solid #cbd5e1; border-radius: 0.5rem;"
+      >
+    </p>
+
+    <p>
+      <strong>目标平台</strong><br>
+      <span class="badge badge-dim">Linux/CI</span>
+      <span class="muted">V1 固定为 Linux/CI</span>
+      <input type="hidden" name="target_platform" value="linux_ci">
+    </p>
+
+    <p>
+      <button type="submit" class="button">开始体检</button>
+    </p>
+  </form>
+
+  <div id="job-progress" aria-live="polite"></div>
+</section>
+
+<section class="card">
+  <h2>最近报告</h2>
+  {% if recent_reports %}
+  <ul>
+    {% for item in recent_reports %}
+    <li><a href="/reports/{{ item.report_id }}">{{ item.report_id }}</a></li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="muted">V1 暂不保存历史报告；分析完成后会直接打开本次报告。</p>
+  {% endif %}
+  <p><a href="/reports/demo">查看 demo 报告</a></p>
+</section>
+{% endblock %}
