@@ -178,6 +178,26 @@ commit：
 - 关联 dev/qa 记录：`docs/dev-workOut.md` T-010、`docs/qa-workOut.md` T-010
 - 已知风险：`readme/deps/startup/windows` 未显式使用 200ms/30s 预算；空 README 返回 FAIL+5；`.env.example` 仍走通用 token 扫描；`C:///Users` 无正式测试；`file:///Users` 同时报 user_home+file_uri
 
+## T-011 V1 Step 6 评分 v1
+
+- 日期：2026-11-28
+- 版本：V1 核心版
+- 目标：评分表映射、四维/总分/等级、critical 封顶、`.env.example` 模板降级、占位符白名单
+- 允许文件：`app/scoring/` 3 个文件、`app/detectors/secrets.py`、`tests/unit/test_scoring.py`、`tests/unit/test_secrets.py`
+- 验收命令：评分/密钥专项测试；`make test`；`git diff --check`
+- 状态：已验收（用户 2026-11-28 确认）
+- 结果与证据：
+  - `f4d8625`：6 文件、1274 insertions；专项 111 passed，全量 336 passed
+  - `092623e`：5 文件、204 insertions/11 deletions；专项 118 passed，全量 343 passed
+  - `.env.example` 四条硬约束：仅模板、medium 10、不触发 critical 封顶、提示语逐字；真实 `.env` 仍 critical 80/cap 49
+  - 同 token 模板+源码：主位置提升为源码，评分 critical/cap；双模板仍降级
+  - 路径低危 docs/test/ci/build 共享 cap 9；source/config/unknown 独立
+  - QA 独立复核 PASS：范围仅 6+5 文件；评分公式/等级/平台拒绝/原 findings 不变/稳定性/深拷贝均通过
+- commit：`f4d8625` + `092623e`
+- 决策 / 用户指令：用户锁定 `.env.example` 四条边界；要求补占位符白名单
+- 关联 dev/qa 记录：`docs/dev-workOut.md` T-011、`docs/qa-workOut.md` T-011
+- 已知风险：`Deduction.points` 保留每条原始扣分，封顶只作用维度汇总；旧路径测试因需求变更替换（82→91）；未接 pipeline/UI
+
 ## 过程纠错
 
 - 2026-11-27：PM 未授权启动 Step 2，创建 `app/core/schemas.py` / `app/core/__init__.py`；用户叫停；已删除并回到 `26ba5e6`。详见 `AI_USAGE.md` 记录 2。

@@ -168,3 +168,27 @@ dev commit：
 【未完成 / 未验证】未做真实仓库端到端；无 UI；readme/deps/startup/windows 未显式注入 200ms/30s 预算。
 【风险 / 需要你决定】空 README 返回 FAIL+5；`.env.example` 仍走通用 token 扫描；`C:///Users` 无正式测试；`file:///Users` 同报 user_home+file_uri。
 【发现但未处理】既有 Starlette/httpx 弃用 warning。
+
+## T-011 V1 Step 6 评分 v1
+
+- 日期：2026-11-28
+- 版本：V1 核心版
+- Baseline commit：`3c619cd`
+- dev commits：`f4d8625`（评分 v1）+ `092623e`（路径封顶/深拷贝/模板聚合修复）
+- 允许文件：`app/scoring/` 3 个文件、`app/detectors/secrets.py`、`tests/unit/test_scoring.py`、`tests/unit/test_secrets.py`
+
+【结论】完成：评分表、四维/总分/等级、critical 封顶、`.env.example` 模板降级、白名单扩展落地；专项 `118 passed`、全量 `343 passed`。
+
+【证据】
+- `f4d8625`：6 files changed, 1274 insertions；专项 111 passed、全量 336 passed
+- `092623e`：5 files changed, 204 insertions(+), 11 deletions(-)；专项 118 passed、全量 343 passed
+- `.env.example` 假 sk → medium 10 / total 97 / A / capped False；真实 `.env` → critical 80 / total 49 / D / capped True
+- 同 token 模板+源码 → 主位置 `src/config.py`，critical/cap；双模板仍 medium
+- 路径 docs/test/ci/build 共享 cap 9（portability 91）；source/config/unknown 独立
+- `model_copy(deep=True)`；原 findings 不变；非 Linux/CI 抛 UNSUPPORTED_PLATFORM
+- `git diff --check` 退出码 0；提交后 `git status` 空
+
+【改动】`app/scoring/{__init__,rules,policy}.py`、`app/detectors/secrets.py`（白名单/聚合主位置）、`tests/unit/{test_scoring,test_secrets}.py`；commit `f4d8625` + `092623e`。
+【未完成 / 未验证】未接 pipeline/UI；未做真实仓库端到端。
+【风险 / 需要你决定】`Deduction.points` 保留原始扣分；旧路径测试因需求变更替换（82→91）；无阻塞。
+【发现但未处理】既有 Starlette/httpx 弃用 warning。

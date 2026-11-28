@@ -154,3 +154,25 @@ dev commit：
 
 【未验证】未做真实仓库端到端；readme/deps/startup/windows 的 200ms/30s 预算未直接注入测试；`C:///Users` 无正式测试；无 UI
 【风险 / 需要你决定】空 README FAIL+5；`.env.example` 仍走 token 扫描；`file:///Users` 同报两 kind；无阻塞
+
+## T-011 V1 Step 6 评分 v1
+
+- 日期：2026-11-28
+- 版本：V1 核心版
+- Baseline commit：`3c619cd`
+- dev commits：`f4d8625` + `092623e`
+- 范围核对：`3c619cd..f4d8625` 6 个允许文件；`f4d8625..092623e` 5 个允许文件；无多出
+
+【结论】PASS
+
+【证据】
+- 首轮专项 111 passed、全量 336 passed；修复后专项 118 passed、全量 343 passed
+- `.env.example`/`.env.sample`/`.env.template` 假 sk → medium 10、capped False；`.env`/`.env.local`/`.env.production` → critical 80、capped True、total 49；lookalike 不降级
+- 同 token 模板+源码 → 主位置源码、critical/cap；双模板仍降级
+- 路径低危 docs/test/ci/build 共享 cap 9；source/config/unknown 独立
+- deep copy 验证：修改 scored tags 不影响原 finding；未知 rule 忽略；非 Linux/CI 抛 UNSUPPORTED_PLATFORM
+- 白名单 12 词；真实 sk 仍上报；无 skip/xfail；旧路径测试按新需求替换（82→91），非弱化
+- `git status` 空；`git diff --check` 0；dev 声称的 commit/统计/测试数均复现
+
+【未验证】未接 pipeline/UI；未做真实仓库端到端；baseline 旧 336 未单独执行
+【风险 / 需要你决定】`Deduction.points` 保留原始扣分；旧测试替换口径；无阻塞
