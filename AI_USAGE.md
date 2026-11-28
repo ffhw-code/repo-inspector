@@ -1,7 +1,7 @@
 # AI_USAGE
 
 > 维护人：PM。位置：项目根目录。记录真实 AI 使用、验证与纠错；dev/qa 只向 PM 汇报，不直接改本文件。
-> 最后更新：2026-11-27
+> 最后更新：2026-11-28
 
 ## 1. 使用的 AI 工具
 
@@ -12,11 +12,13 @@
 ## 2. 验证方法
 
 - `make install`：成功创建 `.venv` 并安装锁定依赖。
-- `make test`：`2 passed`，退出码 0（Step 1 健康测试）。
+- `make test`：T-008 时 `148 passed`，退出码 0（2 健康 + 12 契约 + 4 报告页 + 130 获取/安全测试）。
 - `make dev` + `curl http://127.0.0.1:8000/healthz`：HTTP 200，`{"status":"ok","version":"1.0.0"}`。
+- `/reports/demo`：HTTP 200，13,534B HTML；用户已在浏览器确认分数卡、四维条、风险列表、Tailwind CDN、移动端断点正常。
 - CPython 3.13 `tarfile.py` 源码核对：`_proc_gnulong` / `_proc_pax` 的 `read(self._block(self.size))` 路径。
+- 真实 GitHub tarball 冒烟：`octocat/Hello-World` → sha `7fd1a60b01f91b314f59955a4e4d4e80d8edf11d`，1 个文本文件，coverage `1/1/1.0`。
 - 用户逐条 review 需求/设计/规则；发现的问题见下方记录。
-- **未验证**：真实仓库冒烟、浏览器 UI、V1 检测器/评分（尚未实现）。
+- **未验证**：大仓库压力测试、V1 检测器/评分/任务 API（尚未实现）。
 
 ## 3. AI 纠错记录（真实发生）
 
@@ -64,6 +66,12 @@
   >
   > 对策：让 AI 写正则时，尽量使用最简单的字符匹配（如 str.find() 或简单的 re.search()），并加上严格的超时控制或长度限制。
 - **改正与结果（简）**：设计加入 `str.find` 优先、禁止嵌套量词/回溯引用/跨行 `.*`、行长/匹配数/扫描预算、1MB 对抗输入测试；V1.1/线上再加硬超时/子进程。
+
+### 记录 6：解压前遗漏 spool.seek(0)
+
+- **错误内容（简）**：`_extract_tarball` 初版没有在 `gzip.GzipFile`/`tarfile` 读取前执行 `spool.seek(0)`，tarfile 读到空流，正常解压测试失败。
+- **发现方式 / 我指出时的对话（原文）**：该错误不是用户直接指出，而是 dev 新增的 GBK/正常解压测试复现；dev 回报原文：“实现初版 `_extract_tarball` 遗漏解压前 `spool.seek(0)`，导致 tarfile 读到空文件；新增的 GBK/正常解压测试复现后已修复并全绿。”用户随后要求补入本记录：“新增一次任务：total_raw limit 分支已修复单独回归测试、实现初版 _extract_tarball 漏了 spool.seek(0)，新增测试读到空 tar 失败后修复，补入 AI_USAGE.md。”
+- **改正与结果（简）**：在 `_extract_tarball` 读取前补 `spool.seek(0)`；正常 tar/GBK/真实小仓库冒烟均通过；T-008 最终 `130 passed`，全量 `148 passed`。
 
 ## 4. 未验证 / 待补
 
