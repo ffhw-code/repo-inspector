@@ -18,6 +18,10 @@ PAYLOADS = {
     "pem_headers": "-----BEGIN" * (ONE_MIB // 10),
     "windows_drives": "C:" * (ONE_MIB // 2),
     "unc_prefixes": "\\\\server\\share " * (ONE_MIB // 15),
+    "repeated_akid": ("AKID" + "a" * 32 + " ") * (ONE_MIB // 37),
+    "users_paths": "/Users/alice/project " * (ONE_MIB // 21),
+    "home_paths": "/home/alice/project " * (ONE_MIB // 20),
+    "file_uris": "file:///opt/data " * (ONE_MIB // 17),
 }
 
 
