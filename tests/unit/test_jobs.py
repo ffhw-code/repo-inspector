@@ -1,3 +1,4 @@
+import threading
 import time
 from types import SimpleNamespace
 
@@ -6,10 +7,49 @@ import pytest
 import app.core.jobs as jobs_module
 from app.core.errors import RepoError
 from app.core.jobs import JobRunner
-from app.core.schemas import TargetPlatform
+from app.core.schemas import (
+    BaseCommit,
+    Coverage,
+    DimensionScores,
+    Grade,
+    RepoMeta,
+    Report,
+    ScoreBreakdown,
+    TargetPlatform,
+)
 from app.storage.memory import MemoryReportRepository
 
 _URL = "https://github.com/octocat/Hello-World"
+
+
+def _report(report_id: str) -> Report:
+    sha = "c" * 40
+    return Report(
+        report_id=report_id,
+        analyzer_version="1.0.0",
+        policy_version="1.0-linux-simple",
+        repo=RepoMeta(
+            owner="octocat",
+            name="Hello-World",
+            url=_URL,
+            default_branch="main",
+        ),
+        base_commit=BaseCommit(
+            sha=sha,
+            short_sha=sha[:7],
+            url=_URL + "/commit/" + sha,
+        ),
+        analyzed_at="2026-11-28T12:00:00+00:00",
+        coverage=Coverage(),
+        checks=[],
+        findings=[],
+        scores=ScoreBreakdown(
+            total=90,
+            grade=Grade.A,
+            dimensions=DimensionScores(),
+            policy_version="1.0-linux-simple",
+        ),
+    )
 
 
 def _wait_for_terminal(runner: JobRunner, job_id: str, timeout: float = 2.0):
@@ -160,3 +200,158 @@ def test_analysis_timeout_is_terminal(monkeypatch) -> None:
     assert later.error is not None
     assert later.error.code == "ANALYSIS_TIMEOUT"
     assert later.report_id is None
+
+
+def test_late_report_is_deleted_after_timeout_race() -> None:
+    repository = MemoryReportRepository()
+    report = _report("late-report")
+    saved = threading.Event()
+
+    def slow_pipeline(
+        url, *, source=None, repository=None, on_phase=None
+    ):
+        time.sleep(0.12)
+        repository.save(report)
+        saved.set()
+        return report
+
+    runner = JobRunner(
+        source=object(),
+        repository=repository,
+        max_workers=1,
+        analysis_timeout=0.03,
+        pipeline_fn=slow_pipeline,
+    )
+    try:
+        job_id = runner.submit(_URL, TargetPlatform.LINUX_CI)
+        state = _wait_for_terminal(runner, job_id)
+
+        assert state.status == "failed"
+        assert state.error is not None
+        assert state.error.code == "ANALYSIS_TIMEOUT"
+        assert saved.wait(1.0)
+
+        deadline = time.monotonic() + 1.0
+        while repository.get(report.report_id) is not None:
+            if time.monotonic() > deadline:
+                pytest.fail("late report was not deleted")
+            time.sleep(0.01)
+
+        later = runner.get(job_id)
+        assert later is not None
+        assert later.status == "failed"
+        assert later.report_id is None
+    finally:
+        runner.shutdown(wait=True)
+
+
+def test_successful_pipeline_keeps_its_report() -> None:
+    repository = MemoryReportRepository()
+    report = _report("kept-report")
+
+    def pipeline(url, *, source=None, repository=None, on_phase=None):
+        repository.save(report)
+        return report
+
+    runner = JobRunner(
+        source=object(),
+        repository=repository,
+        max_workers=1,
+        pipeline_fn=pipeline,
+    )
+    try:
+        job_id = runner.submit(_URL, TargetPlatform.LINUX_CI)
+        state = _wait_for_terminal(runner, job_id)
+
+        assert state.status == "succeeded"
+        assert state.report_id == report.report_id
+        assert repository.get(report.report_id) is not None
+    finally:
+        runner.shutdown(wait=True)
+
+
+def test_max_jobs_prunes_oldest_terminal_job() -> None:
+    def pipeline(url, *, source=None, repository=None, on_phase=None):
+        return SimpleNamespace(report_id="report")
+
+    runner = JobRunner(
+        source=object(),
+        repository=MemoryReportRepository(),
+        max_workers=1,
+        max_jobs=2,
+        pipeline_fn=pipeline,
+    )
+    try:
+        first = runner.submit(_URL, TargetPlatform.LINUX_CI)
+        assert _wait_for_terminal(runner, first).status == "succeeded"
+
+        second = runner.submit(_URL, TargetPlatform.LINUX_CI)
+        assert _wait_for_terminal(runner, second).status == "succeeded"
+
+        third = runner.submit(_URL, TargetPlatform.LINUX_CI)
+        assert _wait_for_terminal(runner, third).status == "succeeded"
+
+        assert runner.get(first) is None
+        assert runner.get(second) is not None
+        assert runner.get(third) is not None
+    finally:
+        runner.shutdown(wait=True)
+
+
+def test_max_jobs_never_prunes_queued_or_running_jobs() -> None:
+    started = threading.Event()
+    release = threading.Event()
+
+    def blocking_pipeline(
+        url, *, source=None, repository=None, on_phase=None
+    ):
+        started.set()
+        assert release.wait(1.0)
+        return SimpleNamespace(report_id="report")
+
+    runner = JobRunner(
+        source=object(),
+        repository=MemoryReportRepository(),
+        max_workers=1,
+        max_jobs=1,
+        pipeline_fn=blocking_pipeline,
+    )
+    try:
+        first = runner.submit(_URL, TargetPlatform.LINUX_CI)
+        assert started.wait(1.0)
+        second = runner.submit(_URL, TargetPlatform.LINUX_CI)
+
+        first_state = runner.get(first)
+        second_state = runner.get(second)
+        assert first_state is not None
+        assert first_state.status == "running"
+        assert second_state is not None
+        assert second_state.status == "queued"
+    finally:
+        release.set()
+        runner.shutdown(wait=True)
+
+
+def test_shutdown_releases_the_executor() -> None:
+    runner = JobRunner(source=object(), max_workers=1)
+    runner.shutdown(wait=True)
+
+    assert runner._executor._shutdown is True
+
+
+def test_injected_pipeline_defaults_to_module_analyze(monkeypatch) -> None:
+    calls = []
+
+    def fake_analyze(url, *, source=None, repository=None, on_phase=None):
+        calls.append(url)
+        return SimpleNamespace(report_id="default-report")
+
+    monkeypatch.setattr(jobs_module, "analyze", fake_analyze)
+    runner = JobRunner(source=object(), max_workers=1)
+    try:
+        job_id = runner.submit(_URL, TargetPlatform.LINUX_CI)
+        state = _wait_for_terminal(runner, job_id)
+        assert state.status == "succeeded"
+        assert calls == [_URL]
+    finally:
+        runner.shutdown(wait=True)

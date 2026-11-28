@@ -1,6 +1,7 @@
 """Report assembly for the V1 analysis pipeline."""
 
 import json
+import logging
 import re
 import time
 import tomllib
@@ -25,6 +26,8 @@ from app.sources.github_tarball import GitHubTarballSource
 _MAX_EXCERPT_CHARS = 4000
 _MAKEFILE_TARGET_RE = re.compile(r"^([A-Za-z0-9_.-]+):")
 _PYPROJECT_GROUPS = ("dependencies", "dev-dependencies")
+
+logger = logging.getLogger(__name__)
 
 
 def _elapsed_ms(started: float) -> int:
@@ -219,6 +222,13 @@ def analyze(
     fetch_started = time.perf_counter()
     snapshot = source.fetch(url)
     fetch_ms = _elapsed_ms(fetch_started)
+    logger.info(
+        "analyze repo=%s sha=%s phase=%s ms=%s",
+        f"{snapshot.meta.owner}/{snapshot.meta.name}",
+        snapshot.base_commit.sha,
+        "fetching",
+        fetch_ms,
+    )
 
     if on_phase is not None:
         on_phase("scanning", 60.0)
@@ -226,6 +236,13 @@ def analyze(
     checks = [detector.run(snapshot) for detector in detectors]
     repo_context = build_repo_context(snapshot)
     scan_ms = _elapsed_ms(scan_started)
+    logger.info(
+        "analyze repo=%s sha=%s phase=%s ms=%s",
+        f"{snapshot.meta.owner}/{snapshot.meta.name}",
+        snapshot.base_commit.sha,
+        "scanning",
+        scan_ms,
+    )
 
     findings = [
         finding for check in checks for finding in check.findings
@@ -235,9 +252,23 @@ def analyze(
     score_started = time.perf_counter()
     result = policy.score(findings, TargetPlatform.LINUX_CI)
     score_ms = _elapsed_ms(score_started)
+    logger.info(
+        "analyze repo=%s sha=%s phase=%s ms=%s",
+        f"{snapshot.meta.owner}/{snapshot.meta.name}",
+        snapshot.base_commit.sha,
+        "scoring",
+        score_ms,
+    )
 
     analyzed_at = datetime.now(timezone.utc)
     total_ms = _elapsed_ms(total_started)
+    logger.info(
+        "analyze repo=%s sha=%s phase=%s ms=%s",
+        f"{snapshot.meta.owner}/{snapshot.meta.name}",
+        snapshot.base_commit.sha,
+        "total",
+        total_ms,
+    )
     report = Report(
         report_id=make_report_id(
             snapshot.meta.owner,

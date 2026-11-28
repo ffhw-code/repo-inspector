@@ -1,5 +1,6 @@
 """HTML and JSON routes for the V1 analysis flow."""
 
+import atexit
 from pathlib import Path
 
 from fastapi import APIRouter, Request
@@ -17,6 +18,7 @@ DEMO_REPORT_PATH = BASE_DIR / "fixtures" / "demo_report.json"
 
 templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
 runner = JobRunner()
+atexit.register(runner.shutdown, wait=False)
 router = APIRouter()
 
 _ERROR_STATUS = {
@@ -155,6 +157,15 @@ def _report_repository():
     )
 
 
+def _api_report_copy(report: Report) -> Report:
+    """Return a JSON-safe copy without raw README content."""
+    safe = report.model_copy(deep=True)
+    safe.repo_context = safe.repo_context.model_copy(
+        update={"readme_excerpt": ""}
+    )
+    return safe
+
+
 @router.get("/", response_class=HTMLResponse)
 def index(request: Request) -> HTMLResponse:
     return templates.TemplateResponse(
@@ -192,8 +203,13 @@ async def analyze_form(request: Request) -> HTMLResponse:
         job_id = runner.submit(url, target_platform)
     except RepoError as exc:
         return _error_response(request, _error_from_repo_error(exc))
+    except Exception:
+        return _error_response(request, _INTERNAL_ERROR)
 
-    job = runner.get(job_id)
+    try:
+        job = runner.get(job_id)
+    except Exception:
+        return _error_response(request, _INTERNAL_ERROR)
     if job is None:
         return _error_response(request, _INTERNAL_ERROR)
     return _progress_response(request, job=job, job_id=job_id)
@@ -201,7 +217,14 @@ async def analyze_form(request: Request) -> HTMLResponse:
 
 @router.get("/partials/jobs/{job_id}", response_class=HTMLResponse)
 def job_progress(request: Request, job_id: str) -> Response:
-    job = runner.get(job_id)
+    try:
+        job = runner.get(job_id)
+    except Exception:
+        return _progress_response(
+            request,
+            error=_INTERNAL_ERROR,
+            job_id=job_id,
+        )
     if job is None:
         return _progress_response(
             request,
@@ -233,15 +256,22 @@ def job_progress(request: Request, job_id: str) -> Response:
 
 @router.get("/reports/{report_id}", response_class=HTMLResponse)
 def report_page(request: Request, report_id: str) -> Response:
-    repository = _report_repository()
-    report = repository.get(report_id) if repository is not None else None
-    if report is None:
+    try:
+        repository = _report_repository()
+        report = repository.get(report_id) if repository is not None else None
+        if report is None:
+            return _error_response(
+                request,
+                _REPORT_NOT_FOUND,
+                status_code=404,
+            )
+        return _render_report(request, report)
+    except Exception:
         return _error_response(
             request,
-            _REPORT_NOT_FOUND,
-            status_code=404,
+            _INTERNAL_ERROR,
+            status_code=500,
         )
-    return _render_report(request, report)
 
 
 @router.post("/api/analyze", response_class=JSONResponse)
@@ -265,24 +295,34 @@ async def api_analyze(request: Request) -> Response:
         job_id = runner.submit(url, target_platform)
     except RepoError as exc:
         return _json_error(_error_from_repo_error(exc))
+    except Exception:
+        return _json_error(_INTERNAL_ERROR)
     return JSONResponse({"job_id": job_id}, status_code=202)
 
 
 @router.get("/api/jobs/{job_id}", response_class=JSONResponse)
 def api_job(request: Request, job_id: str) -> Response:
-    job = runner.get(job_id)
-    if job is None:
-        return _job_error()
-    return JSONResponse(job.model_dump(mode="json"))
+    try:
+        job = runner.get(job_id)
+        if job is None:
+            return _job_error()
+        return JSONResponse(job.model_dump(mode="json"))
+    except Exception:
+        return _json_error(_INTERNAL_ERROR)
 
 
 @router.get("/api/reports/{report_id}", response_class=JSONResponse)
 def api_report(request: Request, report_id: str) -> Response:
-    repository = _report_repository()
-    report = repository.get(report_id) if repository is not None else None
-    if report is None:
-        return _json_error(_REPORT_NOT_FOUND)
-    return JSONResponse(report.model_dump(mode="json"))
+    try:
+        repository = _report_repository()
+        report = repository.get(report_id) if repository is not None else None
+        if report is None:
+            return _json_error(_REPORT_NOT_FOUND)
+        return JSONResponse(
+            _api_report_copy(report).model_dump(mode="json")
+        )
+    except Exception:
+        return _json_error(_INTERNAL_ERROR)
 
 
 @router.get("/healthz")

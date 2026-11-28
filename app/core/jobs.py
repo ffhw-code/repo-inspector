@@ -1,5 +1,6 @@
 """In-memory background job runner for V1 analysis tasks."""
 
+import logging
 import threading
 import time
 import uuid
@@ -17,8 +18,13 @@ from app.core.security import parse_repo_url
 from app.storage.base import ReportRepository
 from app.storage.memory import MemoryReportRepository
 
+logger = logging.getLogger(__name__)
+
 JOB_WORKERS = default_settings.job_workers
 ANALYSIS_TIMEOUT_SECONDS = default_settings.analysis_timeout_seconds
+MAX_JOBS = 200
+_TERMINAL_STATUSES = frozenset({"succeeded", "failed"})
+_ORIGINAL_ANALYZE = analyze
 
 _TIMEOUT_MESSAGE = "分析超时"
 _TIMEOUT_HINT = "请稍后重试，或换一个更小的仓库"
@@ -60,6 +66,8 @@ class JobRunner:
         repository: ReportRepository | None = None,
         max_workers: int = JOB_WORKERS,
         analysis_timeout: float = ANALYSIS_TIMEOUT_SECONDS,
+        max_jobs: int = MAX_JOBS,
+        pipeline_fn=analyze,
     ) -> None:
         self._source = source
         self.repository = (
@@ -74,6 +82,33 @@ class JobRunner:
         self._timers: dict[str, threading.Timer] = {}
         self._lock = threading.Lock()
         self._analysis_timeout = float(analysis_timeout)
+        self._max_jobs = max(1, int(max_jobs))
+        # Keep the documented default while resolving it at call time, so
+        # tests that patch ``app.core.jobs.analyze`` keep working.
+        self._pipeline_fn = (
+            None if pipeline_fn is _ORIGINAL_ANALYZE else pipeline_fn
+        )
+
+    def _pipeline(self):
+        return self._pipeline_fn if self._pipeline_fn is not None else analyze
+
+    def _prune_jobs_locked(self) -> None:
+        """Drop the oldest terminal jobs, never queued or running ones."""
+        overflow = len(self._jobs) - self._max_jobs + 1
+        if overflow <= 0:
+            return
+        for job_id, state in list(self._jobs.items()):
+            if overflow <= 0:
+                break
+            if state.status not in _TERMINAL_STATUSES:
+                continue
+            self._jobs.pop(job_id, None)
+            self._timers.pop(job_id, None)
+            overflow -= 1
+
+    def shutdown(self, wait: bool = False) -> None:
+        """Stop accepting work and release the worker pool."""
+        self._executor.shutdown(wait=wait)
 
     def submit(self, url: str, target_platform: TargetPlatform) -> str:
         parse_repo_url(url)
@@ -86,10 +121,16 @@ class JobRunner:
             progress=0.0,
         )
         with self._lock:
+            self._prune_jobs_locked()
             self._jobs[job_id] = state
         try:
             self._executor.submit(self._run, job_id, url, platform)
         except Exception:
+            logger.info(
+                "job=%s status=failed code=%s",
+                job_id,
+                "INTERNAL_ERROR",
+            )
             self._mark_failed(
                 job_id,
                 JobError(
@@ -175,6 +216,19 @@ class JobRunner:
             ),
         )
 
+    def _discard_report(self, report) -> None:
+        """Remove a report saved by a worker that lost the terminal race."""
+        report_id = getattr(report, "report_id", None)
+        if not report_id:
+            return
+        delete = getattr(self.repository, "delete", None)
+        if delete is None:
+            return
+        try:
+            delete(report_id)
+        except Exception:
+            logger.info("job report cleanup failed")
+
     def _run(self, job_id: str, url: str, platform: TargetPlatform) -> None:
         started = time.monotonic()
         deadline = started + self._analysis_timeout
@@ -206,15 +260,26 @@ class JobRunner:
                 raise _JobTimedOut()
 
         try:
-            report = analyze(
+            report = self._pipeline()(
                 url,
                 source=self._source,
                 repository=self.repository,
                 on_phase=on_phase,
             )
-            self._mark_succeeded(job_id, report.report_id)
+            if not self._mark_succeeded(job_id, report.report_id):
+                self._discard_report(report)
+            else:
+                logger.info(
+                    "job=%s status=succeeded",
+                    job_id,
+                )
         except _JobTimedOut:
             self._on_timeout(job_id)
+            logger.info(
+                "job=%s status=failed code=%s",
+                job_id,
+                "ANALYSIS_TIMEOUT",
+            )
         except RepoError as exc:
             self._mark_failed(
                 job_id,
@@ -224,6 +289,11 @@ class JobRunner:
                     hint=exc.hint,
                 ),
             )
+            logger.info(
+                "job=%s status=failed code=%s",
+                job_id,
+                exc.code,
+            )
         except Exception:
             self._mark_failed(
                 job_id,
@@ -232,6 +302,11 @@ class JobRunner:
                     message=_INTERNAL_MESSAGE,
                     hint=_INTERNAL_HINT,
                 ),
+            )
+            logger.info(
+                "job=%s status=failed code=%s",
+                job_id,
+                "INTERNAL_ERROR",
             )
         finally:
             timer.cancel()

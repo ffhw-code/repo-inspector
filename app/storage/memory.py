@@ -21,6 +21,10 @@ class MemoryReportRepository:
                 return None
             return report.model_copy(deep=True)
 
+    def delete(self, report_id: str) -> bool:
+        with self._lock:
+            return self._reports.pop(report_id, None) is not None
+
     def list_by_repo(
         self, owner: str, name: str, limit: int = 50
     ) -> list[dict]:

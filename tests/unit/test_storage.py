@@ -73,6 +73,15 @@ def test_get_missing_returns_none() -> None:
     assert repository.get("does-not-exist") is None
 
 
+def test_delete_removes_report_and_is_idempotent() -> None:
+    repository = MemoryReportRepository()
+    repository.save(_report("r-delete"))
+
+    assert repository.delete("r-delete") is True
+    assert repository.get("r-delete") is None
+    assert repository.delete("r-delete") is False
+
+
 def test_list_by_repo_filters_sorts_limits_and_summarizes() -> None:
     repository = MemoryReportRepository()
     older = _report(
